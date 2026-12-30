@@ -246,8 +246,8 @@ function stopVoice(){voiceQueue=[];if(voiceAudio){voiceAudio.pause();voiceAudio=
 // ---------- state ----------
 var S=null,running=false,lastT=0;
 function newState(){return{mode:'cover',wave:0,hearts:5,maxHearts:5,coins:0,atk:1,speed:330,shield:0,
-  p:{x:WORLD_W/2,y:WORLD_H/2,face:1,anim:'idle',frame:0,ft:0,animT:0,prevAnim:'idle',prevFrame:0,blendT:0,dashT:0,dashVx:0,inv:0,atkCd:0,skillCd:0,hurtT:0,skillT:0},
-  cam:{x:WORLD_W/2-W/2,y:WORLD_H/2-H/2},enemies:[],coinsArr:[],shots:[],parts:[],companions:[],pendingComp:[],rings:[],
+  p:{x:WORLD_W/2,y:WORLD_H/2,vx:0,vy:0,face:1,anim:'idle',frame:0,ft:0,animT:0,prevAnim:'idle',prevFrame:0,blendT:0,dashT:0,dashVx:0,inv:0,atkCd:0,skillCd:0,hurtT:0,skillT:0},
+  cam:{x:WORLD_W/2-W/2,y:WORLD_H/2-H/2,lx:0,ly:0},enemies:[],coinsArr:[],shots:[],parts:[],companions:[],pendingComp:[],rings:[],
   spawnLeft:0,spawnT:0,kills:0,quizRight:0,words:[],boss:null,time:0,waveTime:0,buffT:0,items:{},skillDmgMul:1,compDmgMul:1,waveShield:0,micT:6,whaleT:5,totalWaves:8,scene:'animal-town',joy:{x:0,y:0,on:false}};}
 S=newState();
 // Enemy roster (atlas rows): 0 pink robot fast/weak, 1 purple robot
@@ -772,9 +772,18 @@ joyEl.addEventListener('pointerdown',function(e){joyId=e.pointerId;S.joy.on=true
 joyEl.addEventListener('pointermove',function(e){if(e.pointerId===joyId)joyMove(e);});
 function joyEnd(e){if(e.pointerId!==joyId)return;joyId=null;S.joy.on=false;S.joy.x=0;S.joy.y=0;knob.style.transform='translate(-50%,-50%)';}
 joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
-var keys={};
-addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=true;if(e.key===' ')useSkill();});
-addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
+var keys={},keyOrder=[]; // press order: last direction pressed wins per axis
+function keyAxis(k){return(k==='a'||k==='arrowleft'||k==='d'||k==='arrowright')?'x':(k==='w'||k==='arrowup'||k==='s'||k==='arrowdown')?'y':null;}
+function keyDir(axis){for(var i=keyOrder.length-1;i>=0;i--){var k=keyOrder[i];if(keyAxis(k)===axis)
+  return(k==='a'||k==='arrowleft'||k==='w'||k==='arrowup')?-1:1;}return 0;}
+addEventListener('keydown',function(e){var k=e.key.toLowerCase();
+  if(k===' '||k.indexOf('arrow')===0)e.preventDefault(); // no page scroll hitch
+  if(e.repeat)return; // held-key auto-repeat must not retrigger anything
+  keys[k]=true;if(keyAxis(k)&&keyOrder.indexOf(k)<0)keyOrder.push(k);
+  if(k===' ')useSkill();});
+addEventListener('keyup',function(e){var k=e.key.toLowerCase();keys[k]=false;
+  var i=keyOrder.indexOf(k);if(i>=0)keyOrder.splice(i,1);});
+addEventListener('blur',function(){keys={};keyOrder=[];});
 function useSkill(){
   if(S.mode!=='battle'||S.p.skillCd>0)return;
   var hero=HEROES[SEL.hero];
@@ -857,18 +866,22 @@ function nearest(x,y,range){
 function update(dt){
   if(S.mode!=='battle')return;
   S.time+=dt;S.waveTime+=dt;var p=S.p,wv=curWave();
-  var mx=S.joy.x,my=S.joy.y;
-  if(keys['a']||keys['arrowleft'])mx-=1;if(keys['d']||keys['arrowright'])mx+=1;
-  if(keys['w']||keys['arrowup'])my-=1;if(keys['s']||keys['arrowdown'])my+=1;
-  var ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml;}
-  p.x+=mx*S.speed*dt;
-  p.y+=my*S.speed*dt;
+  var mx=S.joy.x,my=S.joy.y,kx=keyDir('x'),ky=keyDir('y');
+  if(kx)mx=kx;if(ky)my=ky; // keyboard: newest direction wins, opposite keys never cancel to a dead stop
+  var ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml;} // diagonal normalized
+  // Smooth velocity: turns curve through instead of velocity snapping /
+  // zeroing for a frame (keyboard input is discrete, joystick is analog).
+  var blend=1-Math.exp(-14*dt);
+  p.vx+=(mx*S.speed-p.vx)*blend;p.vy+=(my*S.speed-p.vy)*blend;
+  if(ml<.05&&Math.hypot(p.vx,p.vy)<4){p.vx=0;p.vy=0;}
+  p.x+=p.vx*dt;
+  p.y+=p.vy*dt;
   if(p.dashT>0){p.dashT-=dt;p.x+=p.dashVx*dt;} // dash glides over .3s
   clampGround(p);
   if(Math.abs(mx)>.1)p.face=mx>0?1:-1;
   p.inv=Math.max(0,p.inv-dt);p.atkCd-=dt;p.skillCd=Math.max(0,p.skillCd-dt);
   p.hurtT=Math.max(0,p.hurtT-dt);p.skillT=Math.max(0,p.skillT-dt);
-  var moving=ml>.12;
+  var moving=ml>.12||Math.hypot(p.vx,p.vy)>26; // run clock keeps going through a turn
   var nextAnim=p.hurtT>0?'hurt':p.skillT>0?'skill':moving?'run':(p.atkCd>.35?'attack':'idle');
   if(nextAnim!==p.anim){p.prevAnim=p.anim;p.prevFrame=p.frame;p.blendT=.09;p.anim=nextAnim;p.animT=0;} // per-anim clock: skill always starts at frame 0
   // spawn
@@ -891,7 +904,7 @@ function update(dt){
   S.buffT=Math.max(0,S.buffT-dt);
   var hero=HEROES[SEL.hero];
   if(p.atkCd<=0){var tg=nearest(p.x,p.y,hero.range);
-    if(tg){p.atkCd=hero.rate;p.face=tg.x>=p.x?1:-1;
+    if(tg){p.atkCd=hero.rate;if(Math.abs(p.vx)<30)p.face=tg.x>=p.x?1:-1; // no face flip-flop while running
       S.shots.push({x:p.x,y:p.y-76,tx:tg,dmg:S.atk,spd:760,color:hero.color,
         pierce:hero.pierce||0,slow:hero.slow||0,coinUp:hero.coinUp||0,fromHero:1});
       if(itemCount(19)){var tg2=null,bd2=hero.range;
@@ -1067,8 +1080,11 @@ function update(dt){
   });
   S.parts=S.parts.filter(function(pt){pt.t-=dt;pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.vy+=500*dt;return pt.t>0;});
   // camera
-  S.cam.x=Math.max(0,Math.min(WORLD_W-W,p.x-W/2+mx*70));
-  S.cam.y=Math.max(0,Math.min(WORLD_H-H,p.y-H/2+my*50));
+  var cBlend=1-Math.exp(-7*dt);
+  S.cam.lx+=(mx*70-S.cam.lx)*cBlend;S.cam.ly+=(my*50-S.cam.ly)*cBlend;
+  var camTX=Math.max(0,Math.min(WORLD_W-W,p.x-W/2+S.cam.lx));
+  var camTY=Math.max(0,Math.min(WORLD_H-H,p.y-H/2+S.cam.ly));
+  S.cam.x+=(camTX-S.cam.x)*cBlend;S.cam.y+=(camTY-S.cam.y)*cBlend;
   // skill cooldown label
   el('skillCd').textContent=p.skillCd>0?Math.ceil(p.skillCd):'';
   // wave clear
@@ -1185,7 +1201,7 @@ window.__PS={state:function(){return{mode:S.mode,wave:S.wave,hearts:S.hearts,coi
  spawnType:function(t){spawnEnemy(t,false);},
  heal:function(){S.hearts=S.maxHearts;S.p.inv=2;hud();},
  sizes:function(){return{player:HEROES[SEL.hero].h,comp:S.companions.map(function(c){return{x:Math.round(c.x),y:Math.round(c.y),h:c.h,target:!!c.target};}),enemies:S.enemies.map(function(e){return e.h;})};},
- skill:function(){return{cd:S.p.skillCd,cdMax:S.skillCdMax||10,mode:S.mode,anim:S.p.anim,frame:S.p.frame,px:Math.round(S.p.x)};},useSkill:function(){S.p.skillCd=0;useSkill();},
+ skill:function(){return{cd:S.p.skillCd,cdMax:S.skillCdMax||10,mode:S.mode,anim:S.p.anim,frame:S.p.frame,px:Math.round(S.p.x)};},move:function(){return{x:S.p.x,y:S.p.y,vx:S.p.vx,vy:S.p.vy,face:S.p.face,anim:S.p.anim,animT:S.p.animT,camX:S.cam.x,camY:S.cam.y};},useSkill:function(){S.p.skillCd=0;useSkill();},
  waveInfo:function(){return{wave:S.wave,total:S.totalWaves,scene:S.scene,
    plan:wavePlan().map(function(w){return{scene:w.scene,boss:w.boss||null,quota:w.quota,types:w.types.slice(),elites:(w.elites||[]).slice()};}),
    bossName:S.boss?S.boss.name:null,items:Object.keys(S.items).length};},
