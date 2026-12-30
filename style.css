@@ -148,16 +148,12 @@ body.portrait .shopCard.cant{opacity:.82}
 #quizPrompt{flex:1;justify-content:center;color:#4a2c10;text-shadow:0 2px 0 rgba(255,255,255,.7);flex-wrap:wrap;text-align:center}
 #quizPrompt .qWord{font-size:44px;font-weight:900;line-height:1.08}
 #quizPrompt .qQuote{font-size:36px;font-weight:900;color:#7a3b00}
-#quizPrompt .qEar{display:flex;width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9fdcff,#29a7ff 72%);border:5px solid #5b3a1a;padding:10px;animation:earWiggle 1.1s ease-in-out infinite}
-#quizPrompt .qEar .icon{width:100%;height:100%}
-@keyframes earWiggle{0%,100%{transform:scale(1) rotate(-4deg)}50%{transform:scale(1.1) rotate(4deg)}}
 .listenBtn{width:104px;height:104px}
 .pressPulse{animation:pressPulse .45s ease-out!important}
 @keyframes pressPulse{0%{transform:scale(.82)}55%{transform:scale(1.16)}100%{transform:scale(1)}}
 body.portrait #quizPromptRow{padding:12px 14px;min-height:150px}
 body.portrait #quizPrompt .qWord{font-size:38px}
 body.portrait #quizPrompt .qQuote{font-size:30px}
-body.portrait #quizPrompt .qEar{width:84px;height:84px}
 body.portrait .listenBtn{width:104px;height:104px}
 body.portrait .optBtn{height:158px}
 /* ---- KOF character select v2: left/right same language ---- */
@@ -322,3 +318,9 @@ body.portrait #selStart{margin-top:auto}
 
 .selDiff span{display:block;font-size:12px;letter-spacing:1px;opacity:.85}
 body.portrait .selDiff span{font-size:11px}
+/* HD maps + avatar zoom-out + no animated speaker (Stanley) */
+#selArtBox{height:172px}
+#selArt{width:138px;height:172px}
+body.portrait #selArtBox{height:140px}
+body.portrait #selArt{width:112px;height:140px}
+body.portrait #selGrid{height:446px}

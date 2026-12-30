@@ -41,7 +41,7 @@ fit();
 function clampGround(o){var cx=WORLD_W/2,cy=WORLD_H/2,rx=1180,ry=780;
   var dx=(o.x-cx)/rx,dy=(o.y-cy)/ry,d=dx*dx+dy*dy;
   if(d>1){var k=1/Math.sqrt(d);o.x=cx+(o.x-cx)*k;o.y=cy+(o.y-cy)*k;}}
-var IMG={};['king-forms.webp','bosses.webp','mobs.webp','bg.jpg','scene-carrot-castle.jpg','scene-lovely-woods.jpg','scene-creepy-caves.jpg','scene-super-cup-race.jpg','scene-boom-boom-factory.jpg','scene-mount-moon.jpg','scene-business-corp.jpg','cover.jpg','icons.webp','sunny.webp','heroes-a.webp','heroes-b.webp','heads.webp','skill-icons.webp','equipment.webp','ui-icons.webp'].forEach(function(n){var i=new Image();i.src=A(n);IMG[n]=i;});
+var IMG={};['king-forms.webp','bosses.webp','mobs.webp','bg.webp','scene-carrot-castle.webp','scene-lovely-woods.webp','scene-creepy-caves.webp','scene-super-cup-race.webp','scene-boom-boom-factory.webp','scene-mount-moon.webp','scene-business-corp.webp','cover.jpg','icons.webp','sunny.webp','heroes-a.webp','heroes-b.webp','heads.webp','skill-icons.webp','equipment.webp','ui-icons.webp'].forEach(function(n){var i=new Image();i.src=A(n);IMG[n]=i;});
 document.documentElement.style.setProperty('--cover','url('+A('cover.jpg')+')');
 document.documentElement.style.setProperty('--cover-portrait','url('+A('cover-portrait.jpg')+')');
 document.documentElement.style.setProperty('--icons','url('+A('icons.webp')+')');
@@ -49,7 +49,7 @@ document.documentElement.style.setProperty('--heads','url('+A('heads.webp')+')')
 document.documentElement.style.setProperty('--skillicons','url('+A('skill-icons.webp')+')');
 document.documentElement.style.setProperty('--equip','url('+A('equipment.webp')+')');
 document.documentElement.style.setProperty('--uiicons','url('+A('ui-icons.webp')+')');
-document.querySelectorAll('.sceneBg').forEach(function(d){d.style.backgroundImage='url('+A('bg.jpg')+')';});
+document.querySelectorAll('.sceneBg').forEach(function(d){d.style.backgroundImage='url('+A('bg.webp')+')';});
 document.getElementById('quizSunny').src=A('sunny.webp');
 
 // ---------- audio ----------
@@ -271,14 +271,14 @@ var ETYPES=[
 // scenes strengthened. Villains are mid-run bosses in their own scenes:
 // Super Rabbit Boss (castle), Princess Pirate (race), Queen Spooky (moon),
 // Miss Business (business corp). Final boss fixed King Viking mech.
-var SCENES={'animal-town':{name:'Animal Town',img:'bg.jpg'},
- 'carrot-castle':{name:'Carrot Castle',img:'scene-carrot-castle.jpg'},
- 'lovely-woods':{name:'Lovely Woods',img:'scene-lovely-woods.jpg'},
- 'creepy-caves':{name:'Creepy Caves',img:'scene-creepy-caves.jpg'},
- 'super-cup-race':{name:'Super Cup Race',img:'scene-super-cup-race.jpg'},
- 'boom-boom-factory':{name:'Boom Boom Factory',img:'scene-boom-boom-factory.jpg'},
- 'mount-moon':{name:'Mount Moon',img:'scene-mount-moon.jpg'},
- 'business-corp':{name:'Business Corp',img:'scene-business-corp.jpg'}};
+var SCENES={'animal-town':{name:'Animal Town',img:'bg.webp'},
+ 'carrot-castle':{name:'Carrot Castle',img:'scene-carrot-castle.webp'},
+ 'lovely-woods':{name:'Lovely Woods',img:'scene-lovely-woods.webp'},
+ 'creepy-caves':{name:'Creepy Caves',img:'scene-creepy-caves.webp'},
+ 'super-cup-race':{name:'Super Cup Race',img:'scene-super-cup-race.webp'},
+ 'boom-boom-factory':{name:'Boom Boom Factory',img:'scene-boom-boom-factory.webp'},
+ 'mount-moon':{name:'Mount Moon',img:'scene-mount-moon.webp'},
+ 'business-corp':{name:'Business Corp',img:'scene-business-corp.webp'}};
 // types = weighted spawn table (main mob ~55%, two subs); elites spawn mid-wave.
 function WV(scene,quota,types,opt){var w={scene:scene,quota:quota,types:types,hp:0,spd:.8};
   if(opt)for(var k in opt)w[k]=opt[k];return w;}
@@ -380,10 +380,21 @@ function coverCrop(el,sheetW,sheetH,cellW,cellH,col,row){
   el.style.backgroundSize=(sheetW*sc)+'px '+(sheetH*sc)+'px';
   el.style.backgroundPosition=(-(col*cellW*sc-(w-cellW*sc)/2))+'px '+(-(row*cellH*sc-(h-cellH*sc)/2))+'px';
 }
+var HEAD_BG=['#f7e3c8','#d8c4f0','#ffd6e8','#cdf0dc','#fff0be','#cdebff','#d6f5dc','#ffe0d6','#d6e8ff','#fff8dc','#dcf0ff','#ffeecd'];
+function containCrop(el,sheetW,sheetH,cellW,cellH,col,row){
+  var par=el.parentNode;if(!par)return;
+  var pw=par.clientWidth,ph=par.clientHeight-(PORTRAIT?28:34);if(!pw||!ph)return;
+  var sc=Math.min(pw/cellW,ph/cellH),w=cellW*sc,h=cellH*sc;
+  el.style.width=w+'px';el.style.height=h+'px';
+  el.style.left=((pw-w)/2)+'px';el.style.top=((ph-h)/2)+'px';el.style.right='auto';el.style.bottom='auto';
+  el.style.backgroundSize=(sheetW*sc)+'px '+(sheetH*sc)+'px';
+  el.style.backgroundPosition=(-(col*cellW*sc))+'px '+(-(row*cellH*sc))+'px';
+}
 function layoutSelectFaces(){
   var faces=document.querySelectorAll('.selCell .selFace');
   for(var i=0;i<faces.length;i++){var idx=+faces[i].getAttribute('data-i');
-    coverCrop(faces[i],1440,640,240,320,idx%6,Math.floor(idx/6));}
+    faces[i].style.backgroundColor=HEAD_BG[idx]||'#f7e3c8';faces[i].parentNode.style.backgroundColor=HEAD_BG[idx]||'#f7e3c8';
+    containCrop(faces[i],1440,640,240,320,idx%6,Math.floor(idx/6));}
   var art=el('selArt');
   if(art&&typeof SEL!=='undefined'&&SEL)coverCrop(art,768,4320,96,120,0,(SEL.hero%6)*6);
 }
@@ -556,7 +567,7 @@ function askQ(){
   if(q.type==='picture_word'||q.type==='first_sound')
     promptHtml='<span class="qWord">What is this?</span>'+iconHtml(q.answer);
   else if(q.type==='catchphrase')promptHtml='<span class="qWord">Who says it?</span><span class="qQuote">“'+q.prompt_en+'”</span>';
-  else promptHtml='<span class="qEar">'+speakerSvg()+'</span><span class="qWord">Listen! Tap the picture!</span>';
+  else promptHtml='<span class="qWord">Listen! Tap the picture!</span>';
   // listen questions: big ear cue only, do not reveal the answer picture
   el('quizPrompt').innerHTML=promptHtml;
   el('listenBtn').innerHTML=speakerSvg();
@@ -1073,8 +1084,9 @@ function drawSheet(img,cw,ch,col,row,x,y,h,face){
 }
 function shadow(x,y,w){ctx.fillStyle='rgba(0,0,0,.20)';ctx.beginPath();ctx.ellipse(x,y,w,w*.24,0,0,6.29);ctx.fill();}
 function draw(){
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   ctx.clearRect(0,0,W,H);
-  var cam=S.cam,bg=IMG[SCENES[S.scene].img]||IMG['bg.jpg'];
+  var cam=S.cam,bg=IMG[SCENES[S.scene].img]||IMG['bg.webp'];
   if(bg.complete&&bg.naturalWidth){
     // One whole-map Animal Town image (paths/trees/houses as-is), camera crops a window. No tiling/repeat.
     var bw=bg.naturalWidth,bh=bg.naturalHeight;
