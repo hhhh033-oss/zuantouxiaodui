@@ -70,7 +70,7 @@ html,body{height:100%;height:100dvh;overflow:hidden;background:#1e5c2e;font-fami
 .optBtn.right{background:linear-gradient(#d8ffb8,#8fe388);border-color:#1d7a1d;box-shadow:0 0 0 6px rgba(90,220,90,.7),0 7px 0 rgba(60,35,5,.55)}
 .optBtn.wrong{background:linear-gradient(#ffe0e0,#ffb3b3);animation:barShake .45s ease-in-out}
 @keyframes barShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}55%{transform:translateX(8px)}80%{transform:translateX(-4px)}}
-#quizBottom{display:flex;align-items:center;gap:20px;min-height:104px}
+#quizBottom{display:flex;align-items:center;justify-content:center;gap:20px;min-height:104px}
 #quizCards{display:flex;gap:14px}
 .card{width:196px;background:linear-gradient(#fffdf4,#ffedb8);border:5px solid #5b3a1a;border-radius:24px;padding:6px 12px;font-size:21px;font-weight:900;color:#4a2c10;display:flex;align-items:center;gap:8px;box-shadow:0 5px 0 rgba(60,35,5,.5)}
 .card canvas{width:64px;height:64px;flex:none}
@@ -146,7 +146,6 @@ body.portrait .optBtn .optPic .icon{width:150px;height:150px}
 body.portrait .optBtn .optSpk{width:88px;height:88px}
 body.portrait .card{width:172px;font-size:19px}
 body.portrait .card canvas{width:66px;height:66px}
-body.portrait #quizNext{font-size:32px;padding:14px 54px}
 body.portrait .shopCard .pr .icon{width:42px;height:42px}
 body.portrait .shopCard.cant{opacity:.82}
 #quizSunny{height:520px}
@@ -337,7 +336,6 @@ body.portrait .selOptLabel{width:118px;font-size:13px}
       <div id="quizOpts"></div>
       <div id="quizBottom">
         <div id="quizCards"></div>
-        <button id="quizNext" class="bigBtn hidden" type="button">Next</button>
       </div>
     </div>
     <div id="burstLayer"></div>
@@ -868,7 +866,7 @@ function spawnBoss(){var bk=bossKind();
    name:bk.name,row:bk.row,voice:bk.voice,h:bk.h};}
 
 // ---------- quiz ----------
-var quiz={qs:[],i:0,right:0,answered:false};
+var quiz={qs:[],i:0,right:0,answered:false,advanceTimer:null,advToken:0};
 function startQuiz(){
   S.mode='quiz';bgm('');stopVoice();show('joy',false);show('skillBtn',false);show('quiz',true);
   var tiers=['kindergarten','grade1_2','grade3_4'];
@@ -878,7 +876,8 @@ function startQuiz(){
   var pool=window.QUIZ.filter(function(q){return q.tier===tiers[SEL.q]&&types.indexOf(q.type)>=0;}),qs=[];
   if(pool.length<3)pool=window.QUIZ.filter(function(q){return q.tier===tiers[SEL.q];});
   while(qs.length<3&&pool.length){qs.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);}
-  quiz={qs:qs,i:0,right:0,answered:false};
+  if(quiz.advanceTimer)clearTimeout(quiz.advanceTimer);
+  quiz={qs:qs,i:0,right:0,answered:false,advanceTimer:null,advToken:quiz.advToken+1};
   renderCards();askQ();
 }
 function compCard(ci,locked){
@@ -935,7 +934,6 @@ function askQ(){
   // listen questions: big ear cue only, do not reveal the answer picture
   el('quizPrompt').innerHTML=promptHtml;
   el('listenBtn').innerHTML=speakerSvg();
-  show('quizNext',false);
   var box=el('quizOpts');box.innerHTML='';
   var bars=[];
   q.options.forEach(function(opt){
@@ -997,18 +995,34 @@ function answer(btn,opt){
     burstStars('burstLayer',(r.left+r.width/2-sr.left)/stageScale,(r.top+r.height/2-sr.top)/stageScale);
     var cards=el('quizCards').children;if(cards[quiz.right-1])cards[quiz.right-1].classList.add('pop');}
   el('quizStars').innerHTML=starRow(quiz.right);
-  show('quizNext',true);
-  el('quizNext').textContent=quiz.i<2?'Next':'SHOP';
-  // Correct-answer read-aloud first; the short jingle only after it finishes.
+  // No NEXT button (Stanley): feedback + correct-answer read-aloud, then the
+  // next question (or the shop after Q3) comes by itself. Stay ~1.2s at
+  // least so the child sees the star/card light up, and never cut the
+  // read-aloud short; a failsafe caps a stalled TTS engine. quiz.answered
+  // already blocks extra taps/replay, and advToken makes double-advance
+  // impossible even if both timers fire.
   var rightBtn=null;
   for(var k=0;k<btns.length;k++)if(btns[k].getAttribute('data-opt')===q.answer)rightBtn=btns[k];
-  speakSeq([{text:q.read_aloud,el:rightBtn}],function(){if(ok)sfx('good');});
+  var myToken=++quiz.advToken,shownAt=Date.now(),advanced=false;
+  function go(){
+    if(advanced||myToken!==quiz.advToken)return;advanced=true;
+    if(quiz.advanceTimer){clearTimeout(quiz.advanceTimer);quiz.advanceTimer=null;}
+    advanceQuiz();
+  }
+  quiz.advanceTimer=setTimeout(go,4200); // failsafe if TTS never ends
+  speakSeq([{text:q.read_aloud,el:rightBtn}],function(){
+    if(myToken!==quiz.advToken)return;
+    if(ok)sfx('good');
+    var wait=Math.max(450,1200-(Date.now()-shownAt));
+    if(quiz.advanceTimer)clearTimeout(quiz.advanceTimer);
+    quiz.advanceTimer=setTimeout(go,wait);
+  });
 }
-el('quizNext').addEventListener('click',function(){
+function advanceQuiz(){
   stopRead();
   if(quiz.i<2){quiz.i++;askQ();}
   else{var pool=compPool();S.pendingComp=[];for(var i=0;i<quiz.right;i++)S.pendingComp.push(pool[i%pool.length]);show('quiz',false);startShop();}
-});
+}
 var listenBtnEl=el('listenBtn');
 listenBtnEl.addEventListener('pointerdown',function(e){
   e.preventDefault();e.stopPropagation();
@@ -1370,7 +1384,7 @@ window.__PS={state:function(){return{mode:S.mode,wave:S.wave,hearts:S.hearts,coi
  killBoss:function(){if(S.boss)damageBoss(9999);},
  teleport:function(x,y){S.p.x=x;S.p.y=y;S.cam.x=Math.max(0,Math.min(WORLD_W-W,x-W/2));S.cam.y=Math.max(0,Math.min(WORLD_H-H,y-H/2));},
  quizAnswer:function(){return quiz.qs[quiz.i]?quiz.qs[quiz.i].answer:null;},
- quizInfo:function(){return{answered:quiz.answered,picking:!!quiz.picking,right:quiz.right,readLog:readLog.slice(),bgmMode:bgmMode};},
+ quizInfo:function(){return{i:quiz.i,answered:quiz.answered,picking:!!quiz.picking,right:quiz.right,readLog:readLog.slice(),bgmMode:bgmMode};},
  enemyTypes:function(){return S.enemies.map(function(e){return e.type;});},
  spawnType:function(t){spawnEnemy(t,false);},
  heal:function(){S.hearts=S.maxHearts;S.p.inv=2;hud();},
