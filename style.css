@@ -327,3 +327,10 @@ body.portrait #selGrid{height:446px}
    over the big-art box bottom, never over the hero grid */
 #subtitle.inSelect{left:1032px;bottom:auto;top:272px;font-size:24px;padding:6px 20px;max-width:420px}
 body.portrait #subtitle.inSelect{left:50%;bottom:auto;top:768px;font-size:23px;max-width:88%}
+
+/* keyboard menu focus (arrows + space): thick gold frame, distinct from
+   the reading highlight; mouse/touch unaffected */
+.optBtn.kbFocus{border-color:#e08a00;box-shadow:0 0 0 6px #ffc428,0 0 30px 6px rgba(255,196,40,.75),0 7px 0 rgba(60,35,5,.55)}
+.shopCard.kbFocus{border-color:#e08a00;box-shadow:0 0 0 6px #ffc428,0 0 30px 6px rgba(255,196,40,.75),0 8px 0 rgba(60,35,5,.55)}
+.bigBtn.kbFocus{box-shadow:0 0 0 6px #ffc428,0 0 30px 6px rgba(255,196,40,.8)}
+.selOptRow.kbZone{border-radius:14px;box-shadow:0 0 0 4px #ffc428,0 0 22px 4px rgba(255,196,40,.65)}
