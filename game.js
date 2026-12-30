@@ -190,7 +190,7 @@ function stopRead(){readToken++;try{if(window.speechSynthesis)speechSynthesis.ca
   var rs=document.querySelectorAll('.optBtn.reading');
   for(var i=0;i<rs.length;i++)rs[i].classList.remove('reading');}
 var subT=null;
-function subtitle(t){var el=document.getElementById('subtitle');el.textContent=t;el.classList.remove('hidden');clearTimeout(subT);subT=setTimeout(function(){el.classList.add('hidden');},2800);}
+function subtitle(t){var el=document.getElementById('subtitle');el.textContent=t;el.classList.toggle('inSelect',S.mode==='select');el.classList.remove('hidden');clearTimeout(subT);subT=setTimeout(function(){el.classList.add('hidden');},2800);}
 // Character voice clips cut from the book audio, with English subtitles.
 var VOICE={
   pressStart:{file:'voice-press-start.mp3',text:'Press Start!'},
@@ -246,7 +246,7 @@ function stopVoice(){voiceQueue=[];if(voiceAudio){voiceAudio.pause();voiceAudio=
 // ---------- state ----------
 var S=null,running=false,lastT=0;
 function newState(){return{mode:'cover',wave:0,hearts:5,maxHearts:5,coins:0,atk:1,speed:330,shield:0,
-  p:{x:WORLD_W/2,y:WORLD_H/2,face:1,anim:'idle',frame:0,ft:0,inv:0,atkCd:0,skillCd:0,hurtT:0,skillT:0},
+  p:{x:WORLD_W/2,y:WORLD_H/2,face:1,anim:'idle',frame:0,ft:0,animT:0,prevAnim:'idle',prevFrame:0,blendT:0,dashT:0,dashVx:0,inv:0,atkCd:0,skillCd:0,hurtT:0,skillT:0},
   cam:{x:WORLD_W/2-W/2,y:WORLD_H/2-H/2},enemies:[],coinsArr:[],shots:[],parts:[],companions:[],pendingComp:[],rings:[],
   spawnLeft:0,spawnT:0,kills:0,quizRight:0,words:[],boss:null,time:0,waveTime:0,buffT:0,items:{},skillDmgMul:1,compDmgMul:1,waveShield:0,micT:6,whaleT:5,totalWaves:8,scene:'animal-town',joy:{x:0,y:0,on:false}};}
 S=newState();
@@ -778,7 +778,7 @@ addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
 function useSkill(){
   if(S.mode!=='battle'||S.p.skillCd>0)return;
   var hero=HEROES[SEL.hero];
-  S.p.skillCd=S.skillCdMax||hero.cd;S.p.skillT=.55;sfx('skill');playVoice(hero.skillVoice);
+  S.p.skillCd=S.skillCdMax||hero.cd;S.p.skillT=.72;sfx('skill');playVoice(hero.skillVoice);
   var R=(SEL.hero===3?520:SEL.hero===9?480:360)*(1+itemCount(18)*.25),dmg=(3+S.atk+(SEL.hero===11?2:0))*S.skillDmgMul;
   if(SEL.hero===5){ // Sunny: Press Start Power - buff companions + heal 1
     S.buffT=8;S.hearts=Math.min(S.maxHearts,S.hearts+1);hud();
@@ -792,7 +792,7 @@ function useSkill(){
       if(SEL.hero===7||SEL.hero===6)en.stunT=1.8; // Power-up burst / shield burst
       damageEnemy(en,dmg);}});
     if(S.boss&&Math.hypot(S.boss.x-S.p.x,S.boss.y-S.p.y)<460)damageBoss((4+S.atk)*S.skillDmgMul);
-    if(SEL.hero===3||SEL.hero===8){S.p.x+=S.p.face*240;clampGround(S.p);} // Jody turbo / Simon spike dash
+    if(SEL.hero===3||SEL.hero===8){S.p.dashT=.3;S.p.dashVx=S.p.face*800;} // Jody turbo / Simon spike dash: glide, no teleport jump
     if(itemCount(10))S.p.inv=Math.max(S.p.inv,.8); // Turbo Boosters
     if(SEL.hero===1){S.p.inv=Math.max(S.p.inv,1.2);} // Mega dig invuln
   }
@@ -862,12 +862,15 @@ function update(dt){
   if(keys['w']||keys['arrowup'])my-=1;if(keys['s']||keys['arrowdown'])my+=1;
   var ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml;}
   p.x+=mx*S.speed*dt;
-  p.y+=my*S.speed*dt;clampGround(p);
+  p.y+=my*S.speed*dt;
+  if(p.dashT>0){p.dashT-=dt;p.x+=p.dashVx*dt;} // dash glides over .3s
+  clampGround(p);
   if(Math.abs(mx)>.1)p.face=mx>0?1:-1;
   p.inv=Math.max(0,p.inv-dt);p.atkCd-=dt;p.skillCd=Math.max(0,p.skillCd-dt);
   p.hurtT=Math.max(0,p.hurtT-dt);p.skillT=Math.max(0,p.skillT-dt);
   var moving=ml>.12;
-  p.anim=p.hurtT>0?'hurt':p.skillT>0?'skill':moving?'run':(p.atkCd>.35?'attack':'idle');
+  var nextAnim=p.hurtT>0?'hurt':p.skillT>0?'skill':moving?'run':(p.atkCd>.35?'attack':'idle');
+  if(nextAnim!==p.anim){p.prevAnim=p.anim;p.prevFrame=p.frame;p.blendT=.09;p.anim=nextAnim;p.animT=0;} // per-anim clock: skill always starts at frame 0
   // spawn
   S.spawnT-=dt;
   if(S.spawnLeft>0&&S.spawnT<=0&&S.enemies.length<GDIFF[SEL.g].cap){
@@ -1074,7 +1077,9 @@ function update(dt){
     // drops they did not walk over: +4 bonus each cleared wave.
     var bonus=4+S.coinsArr.length;S.coins+=bonus;S.coinsArr=[];hud();
     subtitle('Wave clear! +'+bonus+' coins');sfx('coin');startQuiz();}
-  p.ft+=dt;var fps=p.anim==='run'?12:p.anim==='idle'?8:11;p.frame=Math.floor(p.ft*fps)%8;
+  p.animT+=dt;p.blendT=Math.max(0,p.blendT-dt);
+  var fps=p.anim==='run'?12:p.anim==='idle'?8:11;
+  p.frame=p.anim==='skill'?Math.min(7,Math.floor(p.animT*11)):Math.floor(p.animT*fps)%8; // skill plays 0..7 once, no mid-sequence jump
 }
 
 // ---------- draw ----------
@@ -1139,6 +1144,9 @@ function draw(){
     if(SEL.hero===5){ctx.strokeStyle=S.buffT>0?'rgba(255,210,63,.95)':'rgba(255,210,63,.5)';
       ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(sx,sy-8,150,42,0,0,6.29);ctx.stroke();}
     var rows={idle:0,run:1,attack:2,skill:3,hurt:4,victory:5};
+    if(p.blendT>0){var ba=p.blendT/.09;ctx.globalAlpha*=(.25+.75*ba); // 90ms crossfade from previous pose
+      drawSheet(heroImg(SEL.hero),96,120,p.prevFrame,(SEL.hero%6)*6+rows[p.prevAnim],sx,sy,HEROES[SEL.hero].h,p.face);
+      ctx.globalAlpha/=(.25+.75*ba);ctx.globalAlpha*=(1-.75*ba);}
     drawSheet(heroImg(SEL.hero),96,120,p.frame,(SEL.hero%6)*6+rows[p.anim],sx,sy,HEROES[SEL.hero].h,p.face);
     ctx.globalAlpha=1;}});
   ents.sort(function(a,b2){return a.y-b2.y;}).forEach(function(e){e.f();});
@@ -1177,7 +1185,7 @@ window.__PS={state:function(){return{mode:S.mode,wave:S.wave,hearts:S.hearts,coi
  spawnType:function(t){spawnEnemy(t,false);},
  heal:function(){S.hearts=S.maxHearts;S.p.inv=2;hud();},
  sizes:function(){return{player:HEROES[SEL.hero].h,comp:S.companions.map(function(c){return{x:Math.round(c.x),y:Math.round(c.y),h:c.h,target:!!c.target};}),enemies:S.enemies.map(function(e){return e.h;})};},
- skill:function(){return{cd:S.p.skillCd,cdMax:S.skillCdMax||10,mode:S.mode};},
+ skill:function(){return{cd:S.p.skillCd,cdMax:S.skillCdMax||10,mode:S.mode,anim:S.p.anim,frame:S.p.frame,px:Math.round(S.p.x)};},useSkill:function(){S.p.skillCd=0;useSkill();},
  waveInfo:function(){return{wave:S.wave,total:S.totalWaves,scene:S.scene,
    plan:wavePlan().map(function(w){return{scene:w.scene,boss:w.boss||null,quota:w.quota,types:w.types.slice(),elites:(w.elites||[]).slice()};}),
    bossName:S.boss?S.boss.name:null,items:Object.keys(S.items).length};},

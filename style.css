@@ -169,7 +169,6 @@ body.portrait .optBtn{height:158px}
 .selCell .selFace{position:absolute;left:0;right:0;top:0;bottom:34px;background-image:var(--heads);background-size:500% 200%;background-repeat:no-repeat}
 .selCell .selStrip{position:absolute;left:0;right:0;bottom:0;height:34px;background:#1e1c2c;color:#fff;font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:.4px}
 .selCell .selBadge{position:absolute;right:5px;top:5px;background:#222;color:#fff;font-size:13px;font-weight:900;border-radius:5px;padding:2px 8px;z-index:2}
-.selCell:not(.on) .selFace{filter:brightness(.82)}
 .selCell.on{border-color:#222;box-shadow:0 0 0 5px #ffc428,0 0 26px 6px rgba(255,196,40,.8);z-index:2}
 .selCell.on .selStrip{background:#ffc428;color:#222}
 .selCell .selP1tag{position:absolute;left:5px;top:5px;background:#ee465a;color:#fff;border:3px solid #222;border-radius:6px;font-size:16px;font-weight:900;padding:1px 9px;z-index:2;display:none}
@@ -324,3 +323,7 @@ body.portrait .selDiff span{font-size:11px}
 body.portrait #selArtBox{height:140px}
 body.portrait #selArt{width:112px;height:140px}
 body.portrait #selGrid{height:446px}
+/* select: unselected cells full brightness (Stanley); voice subtitle sits
+   over the big-art box bottom, never over the hero grid */
+#subtitle.inSelect{left:1032px;bottom:auto;top:272px;font-size:24px;padding:6px 20px;max-width:420px}
+body.portrait #subtitle.inSelect{left:50%;bottom:auto;top:768px;font-size:23px;max-width:88%}
