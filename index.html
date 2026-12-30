@@ -527,10 +527,14 @@ document.getElementById('quizSunny').src=A('sunny.webp');
 var AC=null,muted=false,bgmMode='',bgmTimer=null,bgmStep=0,bgmAudio=null,bgmFade=null,voiceAudio=null,voiceQueue=[],lastHurtVoice=0;
 var BGM_VOL=0.38,sfxBus=null,sfxDuck=1,lastSfx={},coinStep=0,lastCoinT=0;
 function bgmVol(){return bgmMode==='calm'?0.20:BGM_VOL;}
-function audioInit(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();var comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=24;comp.ratio.value=8;comp.attack.value=.004;comp.release.value=.18;comp.connect(AC.destination);sfxBus=AC.createGain();sfxBus.gain.value=.9;var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;sfxBus.connect(lp);lp.connect(comp);}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();}
+function audioInit(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();var comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=24;comp.ratio.value=8;comp.attack.value=.004;comp.release.value=.18;comp.connect(AC.destination);sfxBus=AC.createGain();sfxBus.gain.value=.9;var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;sfxBus.connect(lp);lp.connect(comp);}catch(e){}}
+  if(AC){if(AC.state==='suspended'){var rp=AC.resume();if(rp&&rp.catch)rp.catch(function(){});}
+    // Silent buffer inside the tap gesture: unlocks WebAudio on iOS Safari.
+    try{var buf=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=buf;src.connect(AC.destination);src.start(0);}catch(e){}}
+  ttsWarm();}
 function beep(f,d,type,v,slide){if(!AC||muted)return;var o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(slide,AC.currentTime+d);g.gain.setValueAtTime((v||.06)*sfxDuck,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(sfxBus||AC.destination);o.start();o.stop(AC.currentTime+d);}
 function sfx(n){
-  var now=performance.now(),gap={hit:110,coin:95,boom:350,skill:250,hurt:300,good:200}[n]||0;
+  var now=performance.now(),gap={hit:110,coin:95,boom:350,skill:250,hurt:300,good:200,select:60,start:300}[n]||0;
   if(gap&&lastSfx[n]&&now-lastSfx[n]<gap)return; // merge/throttle same-type sfx
   lastSfx[n]=now;
   if(n==='hit')beep(360,.055,'triangle',.030,170);
@@ -539,6 +543,8 @@ function sfx(n){
   else if(n==='good'){[660,880,1100].forEach(function(f,i){setTimeout(function(){beep(f,.13,'triangle',.055);},i*90);});}
   else if(n==='skill')beep(300,.32,'sawtooth',.045,1100);
   else if(n==='boom')beep(110,.42,'sawtooth',.075,42);
+  else if(n==='select')beep(740,.09,'square',.045,990);
+  else if(n==='start'){[523,659,784,1046].forEach(function(f,i){setTimeout(function(){beep(f,.14,'square',.05);},i*85);});}
 }
 // Original 8-bit BGM loops (bgm-battle/calm/boss/win.mp3), crossfade between modes.
 var BGM_NOTES={battle:[262,330,392,523,392,330],calm:[330,392,494,392],boss:[196,233,262,233,185,233],win:[523,659,784,1046]};
@@ -569,7 +575,32 @@ function synthBgm(mode){ // fallback only if BGM file fails to load
   var notes=BGM_NOTES[mode]||BGM_NOTES.battle;bgmStep=0;
   bgmTimer=setInterval(function(){if(muted||!AC)return;beep(notes[bgmStep%notes.length],.32,'triangle',.035);if(bgmStep%2===0)beep(notes[bgmStep%notes.length]/2,.4,'sine',.04);bgmStep++;},340);
 }
-function speak(t){subtitle(t);try{if(window.speechSynthesis){speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.82;speechSynthesis.speak(u);}}catch(e){}}
+// TTS warm-up: the first-ever utterance is often swallowed (voices not yet
+// loaded / engine cold), which made quiz Q1 silent while Q2 spoke. Warm the
+// engine with a silent utterance inside the cover/select tap gesture, load
+// voices early, and pick an English voice explicitly.
+var ttsWarmed=false,ttsVoice=null,ttsSpoken=0,ttsVoiceHook=false;
+function pickTtsVoice(){try{var vs=speechSynthesis.getVoices()||[];
+  for(var i=0;i<vs.length;i++){if(/^en[-_]/i.test(vs[i].lang||'')){ttsVoice=vs[i];return;}}
+  if(vs.length)ttsVoice=vs[0];}catch(e){}}
+function ttsWarm(){
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+  pickTtsVoice();
+  if(!ttsVoiceHook){ttsVoiceHook=true;
+    try{if(speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',pickTtsVoice);
+        else speechSynthesis.onvoiceschanged=pickTtsVoice;}catch(e){}}
+  if(ttsWarmed)return;ttsWarmed=true;
+  try{if(speechSynthesis.resume)speechSynthesis.resume();
+    var u=new SpeechSynthesisUtterance(' ');u.lang='en-US';u.volume=0;u.rate=1;
+    if(ttsVoice)u.voice=ttsVoice;
+    speechSynthesis.speak(u);}catch(e){}
+}
+function makeUtter(text,rate){var u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate||.8;
+  if(!ttsVoice)pickTtsVoice();if(ttsVoice)u.voice=ttsVoice;return u;}
+function speak(t){subtitle(t);if(muted)return;ttsWarm();
+  try{if(window.speechSynthesis){speechSynthesis.cancel();
+    if(speechSynthesis.resume)speechSynthesis.resume();
+    setTimeout(function(){try{speechSynthesis.speak(makeUtter(t,.82));}catch(e){}},70);}}catch(e){}}
 // Sequential read-aloud for the quiz: prompt first, then each answer in turn,
 // highlighting the bar being read. Falls back to timers when TTS is unavailable
 // or muted so the highlight walk still happens for pre-readers.
@@ -579,10 +610,13 @@ function speakSeq(items,done){
   // Interrupt whatever is reading NOW: cancel, resume (Chrome can stay
   // paused after cancel) and start after a beat - speak() in the same tick
   // as cancel() is silently dropped by Chrome, which made replay dead.
-  try{if(window.speechSynthesis){speechSynthesis.cancel();if(speechSynthesis.resume)speechSynthesis.resume();}}catch(e){}
+  var cold=!ttsWarmed;ttsWarm();
+  if(!cold){try{if(window.speechSynthesis){speechSynthesis.cancel();if(speechSynthesis.resume)speechSynthesis.resume();}}catch(e){}}
   var rs=document.querySelectorAll('.optBtn.reading');
   for(var r=0;r<rs.length;r++)rs[r].classList.remove('reading');
-  setTimeout(function(){if(my===readToken)step();},70);
+  // Cold engine: give the silent warm-up utterance time to prime voices
+  // before the first real line instead of cancelling it in the same tick.
+  setTimeout(function(){if(my===readToken)step();},cold?420:70);
   function step(){
     if(my!==readToken)return;
     if(i>=items.length){if(done)done();return;}
@@ -595,10 +629,24 @@ function speakSeq(items,done){
       setTimeout(step,260);}
     var est=Math.max(750,it.text.length*95);
     if(!muted&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
-      try{var u=new SpeechSynthesisUtterance(it.text);u.lang='en-US';u.rate=.8;
-        u.onend=next;u.onerror=next;speechSynthesis.speak(u);
-        setTimeout(next,est+2500); // safety: never stall on a silent engine
-      }catch(e){setTimeout(next,est);}
+      var attempts=0;
+      (function utter(){
+        var att=++attempts,started=false,ended=false;
+        function retry(){if(att!==attempts||moved||my!==readToken)return;
+          try{speechSynthesis.cancel();if(speechSynthesis.resume)speechSynthesis.resume();}catch(e){}
+          setTimeout(function(){if(my===readToken&&!moved)utter();},140);}
+        try{var u=makeUtter(it.text,.8);
+          u.onstart=function(){if(att===attempts){started=true;ttsSpoken++;}};
+          u.onend=function(){if(att!==attempts)return;ended=true;next();};
+          u.onerror=function(){if(att!==attempts)return;
+            if(!started&&attempts<2)retry();else next();};
+          speechSynthesis.speak(u);
+          // Watchdog: if the engine swallowed this line (no onstart),
+          // replay it once instead of leaving the question silent.
+          setTimeout(function(){if(!started&&!ended&&attempts<2)retry();},1100);
+          setTimeout(next,est+4200); // safety: never stall on a silent engine
+        }catch(e){if(attempts<2)retry();else setTimeout(next,est);}
+      })();
     }else setTimeout(next,est);
   }
 }
@@ -633,7 +681,8 @@ function duckBgm(on){sfxDuck=on?0.35:1;if(bgmAudio)fadeAudio(bgmAudio,bgmAudio.v
 function playVoice(key,priority){
   var v=VOICE[key];if(!v)return;
   if(muted){subtitle(v.text);return;}
-  if(priority)voiceQueue=[]; // boss/win lines jump ahead of queued companion lines
+  if(priority){voiceQueue=[]; // boss/win/select lines jump ahead
+    if(voiceAudio){try{voiceAudio.pause();}catch(e){}voiceAudio=null;}}
   voiceQueue.push(v);
   if(!voiceAudio)nextVoice();
 }
@@ -751,6 +800,7 @@ function renderSelect(){
 }
 function openSelect(){
   audioInit();S.mode='select';
+  bgm('calm');sfx('select'); // select screen has sound: calm BGM + tick
   show('cover',false);show('quiz',false);show('shop',false);show('result',false);
   show('hud',false);show('joy',false);show('skillBtn',false);show('select',true);show('muteBtn',true);show('subtitle',false);
   renderSelect();
@@ -765,23 +815,24 @@ function buildSelect(){
       (hero.tag?'<span class="selBadge">'+hero.tag+'</span>':'')+
       '<span class="selP1tag">P1</span><span class="selStrip">'+hero.short+'</span>';
     b.addEventListener('click',function(){
-      if(SEL.hero===i){startGame();return;} // tap selected again = start
-      SEL.hero=i;renderSelect();playVoice(hero.voice,true);});
+      audioInit();
+      if(SEL.hero===i){sfx('start');startGame();return;} // tap selected again = start
+      SEL.hero=i;renderSelect();sfx('select');playVoice(hero.voice,true);});
     grid.appendChild(b);
   });
   el('selVoiceBtn').innerHTML=speakerSvg();
   el('selQLabel').innerHTML='<span class="uiIcon" style="background-position:66.666% 0%"></span>QUESTIONS';
   el('selGLabel').innerHTML='<span class="uiIcon" style="background-position:33.333% 0%"></span>GAME';
-  el('selVoiceBtn').addEventListener('click',function(){playVoice(HEROES[SEL.hero].voice,true);});
+  el('selVoiceBtn').addEventListener('click',function(){audioInit();sfx('select');playVoice(HEROES[SEL.hero].voice,true);});
   var diffs=document.querySelectorAll('.selDiff');
   for(var k=0;k<diffs.length;k++)(function(d){
     d.addEventListener('click',function(){
       if(d.getAttribute('data-kind')==='q')SEL.q=+d.getAttribute('data-v');
       else SEL.g=+d.getAttribute('data-v');
-      renderSelect();sfx('good');});
+      audioInit();renderSelect();sfx('select');});
   })(diffs[k]);
-  el('selStart').addEventListener('click',startGame);
-  el('selBack').addEventListener('click',function(){S.mode='cover';show('select',false);show('cover',true);});
+  el('selStart').addEventListener('click',function(){audioInit();sfx('start');startGame();});
+  el('selBack').addEventListener('click',function(){S.mode='cover';bgm('');stopVoice();show('select',false);show('cover',true);show('muteBtn',false);});
   storeGet('press-start-select',function(v){
     try{var o=JSON.parse(v);if(o){SEL.hero=Math.max(0,Math.min(9,o.hero|0));
       SEL.q=Math.max(0,Math.min(2,o.q|0));SEL.g=Math.max(0,Math.min(2,o.g|0));}}catch(e){}
@@ -1020,7 +1071,7 @@ function endGame(win){
   saveBest();
 }
 function saveBest(){storeSet('press-start-best',JSON.stringify({wave:S.wave,right:S.quizRight,coins:S.coins}));}
-el('againBtn').addEventListener('click',startGame);
+el('againBtn').addEventListener('click',function(){audioInit();sfx('start');startGame();});
 el('changeHeroBtn').addEventListener('click',openSelect);
 el('cover').addEventListener('click',function(){if(S.mode==='cover')openSelect();});
 
@@ -1030,7 +1081,7 @@ muteBtn.style.cssText='position:absolute;right:18px;top:66px;z-index:8;backgroun
 muteBtn.classList.add('hidden');document.getElementById('stage').appendChild(muteBtn);
 muteBtn.addEventListener('click',function(e){e.stopPropagation();muted=!muted;muteBtn.textContent=muted?'SOUND OFF':'SOUND ON';
   if(muted){if(bgmTimer)clearInterval(bgmTimer);if(bgmAudio)bgmAudio.pause();stopVoice();try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}}
-  else{var cur=bgmMode;bgmMode='';bgm(cur);}});
+  else{audioInit();var cur=bgmMode||(S.mode==='select'?'calm':'');bgmMode='';bgm(cur);}});
 
 // ---------- input ----------
 var joyEl=el('joy'),knob=el('joyKnob'),joyId=null;
@@ -1328,7 +1379,7 @@ window.__PS={state:function(){return{mode:S.mode,wave:S.wave,hearts:S.hearts,coi
  hero:function(){return{hero:SEL.hero,name:HEROES[SEL.hero].name,q:SEL.q,g:SEL.g,hearts:S.hearts,maxHearts:S.maxHearts,speed:S.speed,atk:S.atk,bossName:S.boss?S.boss.name:null,pool:compPool()};},
  select:function(i,q,g){SEL.hero=i;if(q!=null)SEL.q=q;if(g!=null)SEL.g=g;renderSelect();},
  start:function(){startGame();},openSelect:function(){openSelect();},
- audio:function(){return{bgmMode:bgmMode,bgmPlaying:!!(bgmAudio&&!bgmAudio.paused),bgmSrc:bgmAudio?bgmAudio.src.split('/').pop().slice(0,40):null,voicePlaying:!!voiceAudio,voiceQueue:voiceQueue.length,muted:muted};}};
+ audio:function(){return{bgmMode:bgmMode,bgmPlaying:!!(bgmAudio&&!bgmAudio.paused),bgmSrc:bgmAudio?bgmAudio.src.split('/').pop().slice(0,40):null,voicePlaying:!!voiceAudio,voiceQueue:voiceQueue.length,muted:muted,ttsWarmed:ttsWarmed,ttsSpoken:ttsSpoken};}};
 })();
 
 </script>
