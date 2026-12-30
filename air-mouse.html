@@ -48,7 +48,8 @@ button:active{background:#3a3a3c}
 <div id="sensRow"><span>灵敏度</span><input id="sens" type="range" min="4" max="40" value="16"><span id="sensVal">16</span></div>
 
 <script>
-const BROKER = 'wss://broker.emqx.io:8084/mqtt';
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+let brokerIdx = 0;
 let client = null, topic = null, connected = false;
 let holding = false, baseBeta = null, baseGamma = null, lastBeta = 0, lastGamma = 0;
 let downAt = 0, moved = 0, sendTimer = null, pending = null;
@@ -77,9 +78,9 @@ $('connectBtn').onclick = async () => {
   if(client) client.end(true);
   topic = 'stanley-airmouse/' + code + '/ctl';
   setStatus('连接中…', false);
-  client = mqtt.connect(BROKER, {clientId:'iphone-' + Math.random().toString(16).slice(2,10), clean:true, connectTimeout:8000});
+  client = mqtt.connect(BROKERS[brokerIdx % BROKERS.length], {clientId:'iphone-' + Math.random().toString(16).slice(2,10), clean:true, connectTimeout:8000});
   client.on('connect', () => { connected = true; setStatus('已连接 ' + code, true); send({t:'hello'}); });
-  client.on('error', () => setStatus('连接失败，检查网络', false));
+  client.on('error', () => { brokerIdx++; setStatus('中转连不上，点连接换一个重试', false); });
   client.on('close', () => { connected = false; setStatus('已断开', false); });
 };
 
