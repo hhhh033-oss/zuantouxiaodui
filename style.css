@@ -1,0 +1,324 @@
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;height:100dvh;overflow:hidden;background:#1e5c2e;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+:root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
+#wrap{position:fixed;left:0;top:0;right:0;bottom:0;height:100%;height:100dvh;overflow:hidden;background:#1e5c2e}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:800px;transform:translate(-50%,-50%);transform-origin:center center;overflow:hidden;background:#7ec850}
+#game{position:absolute;left:0;top:0;width:100%;height:100%;background:#7ec850}
+.hidden{display:none!important}
+/* atlas icons: 8 cols x 7 rows */
+.icon{display:inline-block;background-image:var(--icons);background-size:800% 700%;background-repeat:no-repeat;flex:none;filter:drop-shadow(0 3px 2px rgba(60,30,0,.35))}
+#hud{position:absolute;left:0;right:0;top:0;height:60px;display:flex;align-items:center;justify-content:space-between;padding:8px 18px;pointer-events:none;z-index:5}
+#hearts{font-size:32px;color:#ff3b57;text-shadow:0 2px 0 #7a1020,0 0 6px rgba(255,255,255,.7);letter-spacing:3px}
+#hearts .off{color:rgba(255,255,255,.45);text-shadow:none}
+#waveLabel{background:linear-gradient(#fff8e1,#ffe9b8);border:4px solid #5b3a1a;border-radius:999px;padding:4px 26px;font-size:26px;font-weight:900;color:#4a2c10;box-shadow:0 4px 0 rgba(60,35,5,.55)}
+#coinLabel{background:linear-gradient(#fff8e1,#ffe9b8);border:4px solid #5b3a1a;border-radius:999px;padding:2px 20px 2px 4px;font-size:26px;font-weight:900;color:#4a2c10;display:flex;align-items:center;gap:6px;box-shadow:0 4px 0 rgba(60,35,5,.55)}
+.coinIcon{width:42px;height:42px;display:inline-block;background-image:var(--icons);background-size:800% 700%;background-position:42.857% 83.333%;background-repeat:no-repeat}
+#subtitle{position:absolute;left:50%;bottom:20px;z-index:14;transform:translateX(-50%);background:rgba(20,20,20,.85);color:#fff;font-size:30px;font-weight:800;padding:8px 30px;border-radius:16px;pointer-events:none;white-space:nowrap}
+#joy{position:absolute;left:34px;bottom:34px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.30);border:4px solid rgba(255,255,255,.75);z-index:7}
+#joyKnob{position:absolute;left:50%;top:50%;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.92);border:4px solid #222;transform:translate(-50%,-50%)}
+#skillBtn{position:absolute;right:34px;bottom:34px;width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe082,#ffb300 70%);border:5px solid #5b3a1a;z-index:7;padding:8px;overflow:hidden;box-shadow:0 6px 0 rgba(60,35,5,.6)}
+#skillImg{display:block;width:100%;height:100%;background-image:var(--icons);background-size:800% 700%;background-position:57.142% 66.666%;background-repeat:no-repeat;pointer-events:none}
+#skillBtn:active{transform:scale(.94)}
+#skillCd{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);color:#fff;font-size:30px;font-weight:900;line-height:1.5}
+.panel{position:absolute;left:0;top:0;right:0;bottom:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#fff6dc;padding:24px;text-align:center}
+#cover{background-size:cover;background-position:center;background-repeat:no-repeat;justify-content:flex-end;padding-bottom:44px;cursor:pointer}
+.bigBtn{background:linear-gradient(#ffe45e,#ffcf1f);border:5px solid #5b3a1a;border-radius:999px;font-size:34px;font-weight:900;padding:16px 64px;color:#4a2c10;box-shadow:0 7px 0 #5b3a1a;cursor:pointer}
+.bigBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #5b3a1a}
+.panel h1{font-size:60px;font-weight:900;color:#4a2c10}
+.panel h2{font-size:42px;font-weight:900;color:#4a2c10;text-shadow:0 2px 0 rgba(255,255,255,.6)}
+/* scene panels: Animal Town backdrop, blurred + shaded */
+.scenePanel{background:#2e7d32;padding:0;overflow:hidden}
+.sceneBg{position:absolute;left:-30px;top:-30px;right:-30px;bottom:-30px;background-size:cover;background-position:center;filter:blur(7px) saturate(1.15)}
+.sceneShade{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(rgba(20,60,25,.18),rgba(20,60,25,.42))}
+.signBoard{position:relative;background:linear-gradient(#c98a4b,#a96f35);border:5px solid #5b3a1a;border-radius:26px;padding:10px 44px 12px;box-shadow:0 7px 0 rgba(60,35,5,.55),inset 0 2px 0 rgba(255,255,255,.35)}
+.signBoard:before,.signBoard:after{content:"";position:absolute;top:12px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9b8,#b97e00);border:2px solid #5b3a1a}
+.signBoard:before{left:14px}.signBoard:after{right:14px}
+.signBoard h2,.signBoard h1{color:#fff6dc;text-shadow:0 3px 0 rgba(60,35,5,.7)}
+/* quiz */
+#quizSunny{position:absolute;left:26px;bottom:0;height:560px;z-index:2;filter:drop-shadow(0 8px 8px rgba(0,0,0,.35));animation:sunnyBob 2.2s ease-in-out infinite;pointer-events:none}
+@keyframes sunnyBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+#quizMain{position:relative;z-index:3;margin-left:300px;width:920px;max-width:calc(100% - 330px);height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px 10px}
+#quizTitle{font-size:38px;line-height:1.05}
+#quizStars{display:flex;gap:12px;justify-content:center;margin-top:2px}
+#quizStars .icon{width:46px;height:46px}
+#quizStars .off{filter:grayscale(1);opacity:.4}
+#quizPromptRow{display:flex;align-items:center;gap:16px;min-height:78px}
+#quizPrompt{font-size:38px;font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(60,35,5,.8);display:flex;align-items:center;gap:12px}
+#quizPrompt .icon{width:96px;height:96px}
+.listenBtn{width:78px;height:78px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9fdcff,#29a7ff 72%);border:5px solid #5b3a1a;color:#fff;box-shadow:0 6px 0 rgba(60,35,5,.6);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;padding:8px}
+.listenBtn .icon{width:100%;height:100%}
+.listenBtn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(60,35,5,.6)}
+#quizOpts{display:flex;flex-direction:column;gap:14px;width:100%}
+.optBtn{position:relative;width:100%;height:118px;background:linear-gradient(#fffdf4,#ffedb8);border:5px solid #5b3a1a;border-radius:30px;color:#4a2c10;cursor:pointer;display:flex;flex-direction:row;align-items:center;gap:20px;padding:6px 18px 6px 22px;text-align:left;box-shadow:0 7px 0 rgba(60,35,5,.55),inset 0 2px 0 #fff;transition:transform .12s}
+.optBtn:before{content:"";position:absolute;left:14px;top:10px;right:14px;height:26px;border-radius:999px;background:linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none}
+.optBtn .optPic{flex:none;width:150px;height:106px;display:flex;align-items:center;justify-content:center;position:relative}
+.optBtn .optPic .icon{width:106px;height:106px}
+.optBtn .letterBadge{position:absolute;right:-4px;top:-2px;width:46px;height:46px;border-radius:50%;background:#ff5a3c;border:4px solid #5b3a1a;color:#fff;font-size:28px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 rgba(60,35,5,.6)}
+.optBtn .optWord{flex:1;font-size:36px;font-weight:900;color:#6b4423}
+.optBtn .optSpk{flex:none;width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9fdcff,#29a7ff 72%);border:4px solid #5b3a1a;display:flex;align-items:center;justify-content:center;padding:9px;box-shadow:0 4px 0 rgba(60,35,5,.55)}
+.optBtn .optSpk .icon{width:100%;height:100%}
+.optBtn.reading{background:linear-gradient(#fff7c4,#ffd94d);border-color:#e08a00;box-shadow:0 0 0 7px rgba(255,210,63,.85),0 0 34px 8px rgba(255,190,0,.75),0 7px 0 rgba(60,35,5,.55);animation:barBounce .45s ease-in-out infinite alternate}
+@keyframes barBounce{from{transform:scale(1)}to{transform:scale(1.025)}}
+.optBtn.picked{background:linear-gradient(#ffe9a8,#ffc61a)}
+.optBtn.right{background:linear-gradient(#d8ffb8,#8fe388);border-color:#1d7a1d;box-shadow:0 0 0 6px rgba(90,220,90,.7),0 7px 0 rgba(60,35,5,.55)}
+.optBtn.wrong{background:linear-gradient(#ffe0e0,#ffb3b3);animation:barShake .45s ease-in-out}
+@keyframes barShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}55%{transform:translateX(8px)}80%{transform:translateX(-4px)}}
+#quizBottom{display:flex;align-items:center;justify-content:center;gap:20px;min-height:104px}
+#quizCards{display:flex;gap:14px}
+.card{width:196px;background:linear-gradient(#fffdf4,#ffedb8);border:5px solid #5b3a1a;border-radius:24px;padding:6px 12px;font-size:21px;font-weight:900;color:#4a2c10;display:flex;align-items:center;gap:8px;box-shadow:0 5px 0 rgba(60,35,5,.5)}
+.card canvas{width:64px;height:64px;flex:none}
+.card.locked{filter:grayscale(1);opacity:.5}
+.card.pop{animation:cardPop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cardPop{0%{transform:scale(.6) translateY(26px)}60%{transform:scale(1.14) translateY(-12px)}100%{transform:scale(1)}}
+#burstLayer,#burstLayer2{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:6;overflow:hidden}
+.burstStar{position:absolute;width:54px;height:54px;animation:burstFly .95s ease-out forwards}
+@keyframes burstFly{0%{transform:translate(0,0) scale(.4) rotate(0deg);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.25) rotate(160deg);opacity:0}}
+/* shop */
+#shopMain,#resultMain{position:relative;z-index:3;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:22px}
+#shopCoins{display:flex;align-items:center;justify-content:center;gap:8px;font-size:30px;font-weight:900;color:#fff6dc;text-shadow:0 2px 0 rgba(60,35,5,.7)}
+#shopCoins .icon{width:44px;height:44px}
+#shopItems{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
+.shopCard{width:272px;background:linear-gradient(#fffdf4,#ffedb8);border:5px solid #5b3a1a;border-radius:30px;padding:18px 14px 16px;cursor:pointer;color:#4a2c10;box-shadow:0 8px 0 rgba(60,35,5,.55),inset 0 2px 0 #fff;transition:transform .12s}
+.shopCard:active{transform:scale(.97)}
+.shopCard .icon{width:148px;height:148px}
+.shopCard .nm{font-size:32px;font-weight:900}
+.shopCard .ds{font-size:23px;color:#6b4423;margin:5px 0;font-weight:700}
+.shopCard .pr{display:flex;align-items:center;justify-content:center;gap:6px;font-size:30px;font-weight:900;color:#b97e00}
+.shopCard .pr .icon{width:40px;height:40px}
+.shopCard.bought{background:linear-gradient(#d8ffb8,#8fe388);border-color:#1d7a1d}
+.shopCard.cant{opacity:.55}
+#resultStats{font-size:34px;font-weight:900;line-height:1.65;color:#fff;text-shadow:0 3px 0 rgba(60,35,5,.8);background:rgba(60,35,5,.35);border-radius:24px;padding:12px 44px}
+#wordCards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:1040px}
+.wordCard{background:linear-gradient(#fffdf4,#ffedb8);border:4px solid #5b3a1a;border-radius:22px;padding:8px 20px 8px 10px;font-size:30px;font-weight:900;color:#4a2c10;display:flex;align-items:center;gap:10px;box-shadow:0 5px 0 rgba(60,35,5,.5)}
+.wordCard .icon{width:62px;height:62px}
+/* ---------- portrait: true vertical play, stage fills the screen ---------- */
+body.portrait #hud{padding:10px 14px}
+body.portrait #hearts{font-size:26px;letter-spacing:1px}
+body.portrait #waveLabel{font-size:21px;padding:4px 16px}
+body.portrait #coinLabel{font-size:21px}
+body.portrait .coinIcon{width:34px;height:34px}
+body.portrait #joy{left:22px;bottom:26px;width:158px;height:158px}
+body.portrait #skillBtn{right:22px;bottom:26px;width:126px;height:126px}
+body.portrait #subtitle{font-size:25px;bottom:206px;max-width:94%}
+body.portrait #quizSunny{height:300px;left:6px;bottom:auto;top:6px}
+body.portrait #quizMain{margin-left:0;width:100%;max-width:100%;justify-content:flex-start;padding:20px 18px 16px;gap:14px}
+body.portrait .signBoard{margin-left:150px;padding:8px 30px 10px}
+body.portrait #quizTitle{font-size:32px}
+body.portrait #quizStars .icon{width:38px;height:38px}
+body.portrait #quizPromptRow{min-height:92px;margin-top:6px}
+body.portrait #quizPrompt .icon{width:104px;height:104px}
+body.portrait .optBtn{height:138px;border-radius:34px}
+body.portrait .optBtn .optPic{width:150px;height:124px}
+body.portrait .optBtn .optPic .icon{width:124px;height:124px}
+body.portrait .optBtn .optWord{font-size:34px}
+body.portrait #quizBottom{flex-direction:column;gap:14px;margin-top:auto}
+body.portrait #quizCards{gap:10px}
+body.portrait .card{width:158px;font-size:17px;padding:5px 8px}
+body.portrait .card canvas{width:52px;height:52px}
+body.portrait #shopMain{justify-content:flex-start;padding:26px 20px 20px;gap:18px}
+body.portrait #shopItems{flex-direction:column;flex-wrap:nowrap;width:100%;gap:16px}
+body.portrait .shopCard{width:100%;display:flex;flex-direction:row;align-items:center;gap:18px;text-align:left;padding:14px 22px}
+body.portrait .shopCard .icon{width:118px;height:118px}
+body.portrait .shopCard .pr{justify-content:flex-start}
+body.portrait #shopGo{margin-top:auto}
+body.portrait #resultMain{padding:26px 20px}
+body.portrait .panel h1{font-size:48px}
+body.portrait #cover{padding-bottom:64px}
+/* polish pass */
+.card.locked{opacity:.78}
+#quizPrompt{position:relative}
+#quizPrompt .letterBadge{position:absolute;right:-14px;top:-8px;width:50px;height:50px;border-radius:50%;background:#ff5a3c;border:4px solid #5b3a1a;color:#fff;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center}
+body.portrait #quizSunny{height:340px}
+body.portrait #quizMain{justify-content:space-evenly;padding:24px 20px 22px}
+body.portrait #quizPromptRow{min-height:128px}
+body.portrait #quizPrompt .icon{width:128px;height:128px}
+body.portrait .listenBtn{width:92px;height:92px}
+body.portrait .optBtn{height:168px}
+body.portrait .optBtn .optPic{width:170px;height:150px}
+body.portrait .optBtn .optPic .icon{width:150px;height:150px}
+body.portrait .optBtn .optSpk{width:88px;height:88px}
+body.portrait .card{width:172px;font-size:19px}
+body.portrait .card canvas{width:66px;height:66px}
+body.portrait .shopCard .pr .icon{width:42px;height:42px}
+body.portrait .shopCard.cant{opacity:.82}
+#quizSunny{height:520px}
+/* ---- big question banner + replay feedback ---- */
+#quizPromptRow{width:100%;background:linear-gradient(#fff3b0,#ffd94d);border:6px solid #5b3a1a;border-radius:34px;padding:14px 22px;box-shadow:0 8px 0 rgba(60,35,5,.55),inset 0 3px 0 #fff;animation:bannerPulse 1.6s ease-in-out infinite}
+@keyframes bannerPulse{0%,100%{box-shadow:0 8px 0 rgba(60,35,5,.55),0 0 0 0 rgba(255,210,63,.0)}50%{box-shadow:0 8px 0 rgba(60,35,5,.55),0 0 0 9px rgba(255,210,63,.75),0 0 38px 6px rgba(255,190,0,.65)}}
+#quizPrompt{flex:1;justify-content:center;color:#4a2c10;text-shadow:0 2px 0 rgba(255,255,255,.7);flex-wrap:wrap;text-align:center}
+#quizPrompt .qWord{font-size:44px;font-weight:900;line-height:1.08}
+#quizPrompt .qQuote{font-size:36px;font-weight:900;color:#7a3b00}
+#quizPrompt .qEar{display:flex;width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9fdcff,#29a7ff 72%);border:5px solid #5b3a1a;padding:10px;animation:earWiggle 1.1s ease-in-out infinite}
+#quizPrompt .qEar .icon{width:100%;height:100%}
+@keyframes earWiggle{0%,100%{transform:scale(1) rotate(-4deg)}50%{transform:scale(1.1) rotate(4deg)}}
+.listenBtn{width:104px;height:104px}
+.pressPulse{animation:pressPulse .45s ease-out!important}
+@keyframes pressPulse{0%{transform:scale(.82)}55%{transform:scale(1.16)}100%{transform:scale(1)}}
+body.portrait #quizPromptRow{padding:12px 14px;min-height:150px}
+body.portrait #quizPrompt .qWord{font-size:38px}
+body.portrait #quizPrompt .qQuote{font-size:30px}
+body.portrait #quizPrompt .qEar{width:84px;height:84px}
+body.portrait .listenBtn{width:104px;height:104px}
+body.portrait .optBtn{height:158px}
+/* ---- KOF character select v2: left/right same language ---- */
+#select{background:#2e7d32;padding:0;overflow:hidden;justify-content:flex-start}
+.selShade{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(24,26,54,.46)}
+#selTitle{position:relative;z-index:3;margin-top:16px;background:#1e1c2c;color:#fff;border:5px solid #222;border-radius:8px;box-shadow:inset 0 0 0 3px #ffc428,0 6px 0 rgba(0,0,0,.45);font-size:42px;font-weight:900;letter-spacing:1px;padding:6px 44px}
+#selBack{position:absolute;left:20px;top:18px;z-index:4;width:64px;height:64px;background:#1e1c2c;border:5px solid #222;border-radius:8px;box-shadow:inset 0 0 0 3px #ffc428;cursor:pointer}
+#selBack:before{content:"";display:block;margin:auto;width:0;height:0;border-top:15px solid transparent;border-bottom:15px solid transparent;border-right:24px solid #ffc428}
+#selMain{position:relative;z-index:3;display:flex;gap:22px;width:100%;padding:18px 26px 22px;flex:1;min-height:0}
+#selLeft{flex:1.55;display:flex;flex-direction:column;gap:16px;min-width:0}
+#selGrid{flex:1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:1fr 1fr;gap:10px}
+.selCell{position:relative;border:5px solid #222;border-radius:8px;overflow:hidden;cursor:pointer;padding:0;background:#f3e2c7;box-shadow:0 5px 0 rgba(0,0,0,.45)}
+.selCell .selFace{position:absolute;left:0;right:0;top:0;bottom:34px;background-image:var(--heads);background-size:500% 200%;background-repeat:no-repeat}
+.selCell .selStrip{position:absolute;left:0;right:0;bottom:0;height:34px;background:#1e1c2c;color:#fff;font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:.4px}
+.selCell .selBadge{position:absolute;right:5px;top:5px;background:#222;color:#fff;font-size:13px;font-weight:900;border-radius:5px;padding:2px 8px;z-index:2}
+.selCell:not(.on) .selFace{filter:brightness(.82)}
+.selCell.on{border-color:#222;box-shadow:0 0 0 5px #ffc428,0 0 26px 6px rgba(255,196,40,.8);z-index:2}
+.selCell.on .selStrip{background:#ffc428;color:#222}
+.selCell .selP1tag{position:absolute;left:5px;top:5px;background:#ee465a;color:#fff;border:3px solid #222;border-radius:6px;font-size:16px;font-weight:900;padding:1px 9px;z-index:2;display:none}
+.selCell.on .selP1tag{display:block}
+#selBanner{background:#1e1c2c;border:5px solid #222;border-radius:8px;box-shadow:inset 0 0 0 3px #ffc428,0 6px 0 rgba(0,0,0,.45);height:74px;display:flex;align-items:center;gap:18px;padding:0 22px}
+#selP1{background:#ee465a;color:#fff;border:4px solid #222;border-radius:8px;font-size:34px;font-weight:900;padding:4px 18px}
+#selName{color:#fff;font-size:46px;font-weight:900;letter-spacing:.5px;white-space:nowrap;overflow:hidden}
+#selTag{background:#ffc428;color:#222;font-size:17px;font-weight:900;border-radius:5px;padding:3px 12px}
+#selRight{width:444px;flex:none;display:flex;flex-direction:column;gap:14px}
+#selDetail{background:#1e1c2c;border:5px solid #222;border-radius:8px;box-shadow:inset 0 0 0 3px #ffc428,0 6px 0 rgba(0,0,0,.45);padding:12px 16px 14px;display:flex;flex-direction:column;gap:8px}
+#selDetailName{background:#ffc428;color:#222;border:4px solid #222;border-radius:6px;font-size:29px;font-weight:900;padding:3px 10px}
+#selArtBox{background:#f7e3c8;border:4px solid #222;border-radius:6px;height:178px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+#selArt{width:142px;height:178px;background-repeat:no-repeat;background-size:800% 3000%}
+#selSkillRow{display:flex;align-items:center;gap:14px;color:#fff;font-size:25px;font-weight:900;text-align:left}
+#selSkillIcon{width:52px;height:52px;flex:none;background:#fff;border:4px solid #222;border-radius:50%;background-image:var(--skillicons);background-size:1000% 100%;background-repeat:no-repeat}
+#selVoiceRow{display:flex;align-items:center;gap:12px}
+#selVoiceBtn{width:52px;height:52px;flex:none;border-radius:50%;background:#fff;border:4px solid #222;cursor:pointer;padding:7px}
+#selVoiceBtn .icon{width:100%;height:100%}
+#selVoiceText{flex:1;background:#fff8e8;border:4px solid #222;border-radius:6px;font-size:19px;font-weight:800;color:#222;padding:9px 12px;text-align:center}
+#selStats{display:flex;flex-wrap:wrap;gap:6px 26px;color:#fff;font-size:17px;font-weight:900}
+.selStat{display:flex;align-items:center;gap:9px}
+.selStars{color:#ffc428;letter-spacing:3px;font-size:20px}
+.selStars .off{color:#5a5870}
+#selHearts{color:#ee465a;letter-spacing:4px;font-size:21px}
+#selOpts{background:#1e1c2c;border:5px solid #222;border-radius:8px;box-shadow:inset 0 0 0 3px #ffc428,0 6px 0 rgba(0,0,0,.45);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.selOptRow{display:flex;gap:9px;align-items:stretch}
+.selOptLabel{width:118px;flex:none;background:#ffc428;color:#222;border:4px solid #222;border-radius:6px;font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.selDiff{flex:1;background:#3a3f5c;color:#fff;border:4px solid #222;border-radius:6px;font-size:18px;font-weight:900;padding:11px 2px;cursor:pointer}
+.selDiff.on{background:#ffc428;color:#222;box-shadow:0 0 16px 3px rgba(255,196,40,.75)}
+#selStart{background:#1e1c2c;color:#fff;border:5px solid #222;border-radius:8px;box-shadow:inset 0 0 0 3px #ffc428,0 7px 0 rgba(0,0,0,.5);font-size:40px;font-weight:900;padding:13px;cursor:pointer;letter-spacing:1px}
+#selStart:active{transform:translateY(4px)}
+#skillImg{background-image:var(--skillicons);background-size:1000% 100%}
+body.portrait #selTitle{font-size:33px;margin-top:14px;padding:5px 26px}
+body.portrait #selBack{width:54px;height:54px;left:14px;top:12px}
+body.portrait #selMain{flex-direction:column;padding:14px 16px 18px;gap:13px}
+body.portrait #selLeft{flex:none;gap:12px}
+body.portrait #selGrid{flex:none;height:392px;gap:8px}
+body.portrait .selCell .selStrip{font-size:12px;height:27px}
+body.portrait .selCell .selFace{bottom:27px}
+body.portrait .selCell .selBadge{font-size:10px;padding:1px 5px}
+body.portrait #selBanner{height:66px;padding:0 14px;gap:12px}
+body.portrait #selP1{font-size:25px;padding:2px 12px}
+body.portrait #selName{font-size:31px}
+body.portrait #selRight{width:100%;flex:1;gap:12px;min-height:0}
+body.portrait #selDetail{padding:10px 13px;gap:7px}
+body.portrait #selDetailName{font-size:24px}
+body.portrait #selArtBox{height:196px}
+body.portrait #selArt{width:157px;height:196px}
+body.portrait #selSkillRow{font-size:21px}
+body.portrait #selSkillIcon{width:44px;height:44px}
+body.portrait #selVoiceBtn{width:44px;height:44px}
+body.portrait #selVoiceText{font-size:16px;padding:7px 9px}
+body.portrait #selOpts{padding:10px 12px}
+body.portrait .selOptLabel{width:104px;font-size:14px}
+body.portrait .selDiff{font-size:16px;padding:10px 2px}
+body.portrait #selStart{font-size:34px;padding:11px;margin-top:auto}
+/* select fit 1280x800 */
+#selTitle{font-size:36px;margin-top:10px;padding:4px 38px}
+#selMain{padding:12px 26px 16px}
+#selArtBox{height:150px}
+#selArt{width:120px;height:150px}
+#selDetail{gap:6px;padding:10px 14px 11px}
+#selSkillIcon{width:44px;height:44px}
+#selVoiceBtn{width:44px;height:44px}
+#selVoiceText{padding:7px 10px}
+#selOpts{padding:10px 12px;gap:8px}
+.selDiff{padding:9px 2px}
+#selStart{font-size:34px;padding:9px}
+#selBanner{height:68px}
+#selName{font-size:40px}
+body.portrait #selTitle{font-size:33px;margin-top:14px}
+body.portrait #selMain{padding:14px 16px 18px}
+body.portrait #selArtBox{height:196px}
+body.portrait #selArt{width:157px;height:196px}
+body.portrait #selStart{font-size:34px;padding:11px}
+/* original-style equipment + ui icons */
+.equipIcon{display:inline-block;background-image:var(--equip);background-size:600% 400%;background-repeat:no-repeat;flex:none}
+.uiIcon{display:inline-block;background-image:var(--uiicons);background-size:400% 100%;background-repeat:no-repeat;flex:none}
+.selOptLabel .uiIcon{width:30px;height:30px;margin-right:6px}
+#selHearts .uiIcon{width:26px;height:26px;vertical-align:-6px;margin-right:3px}
+.icon{image-rendering:pixelated}
+
+.selOptLabel{width:136px;font-size:15px}
+.selOptLabel .uiIcon{width:26px;height:26px;margin-right:4px}
+body.portrait .selOptLabel{width:118px;font-size:13px}
+/* ---- good-camp-only select: 6 heroes 3x2 + villain boss preview strip ---- */
+#selGrid{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:12px}
+.selCell .selFace{bottom:42px}
+.selCell .selStrip{height:42px;font-size:21px}
+#selBossBar{background:#1e1c2c;border:5px solid #222;border-radius:8px;box-shadow:inset 0 0 0 3px #ffc428,0 6px 0 rgba(0,0,0,.45);height:86px;display:flex;align-items:center;gap:14px;padding:8px 16px}
+#selBossLabel{background:#ee465a;color:#fff;border:4px solid #222;border-radius:8px;font-size:24px;font-weight:900;padding:6px 16px;flex:none}
+#selBosses{flex:1;display:flex;gap:12px;height:100%}
+.selBossCell{flex:1;position:relative;border:4px solid #222;border-radius:7px;overflow:hidden;background:#3a3f5c;pointer-events:none}
+.selBossFace{position:absolute;left:0;right:0;top:0;bottom:24px;background-image:var(--heads);background-size:500% 200%;background-repeat:no-repeat;filter:brightness(.72) saturate(.85)}
+.selBossName{position:absolute;left:0;right:0;bottom:0;height:24px;background:#141222;color:#cfd2e8;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:.3px}
+body.portrait #selGrid{height:430px;gap:9px}
+body.portrait .selCell .selFace{bottom:34px}
+body.portrait .selCell .selStrip{height:34px;font-size:16px}
+body.portrait #selBossBar{height:74px;padding:6px 10px;gap:9px}
+body.portrait #selBossLabel{font-size:17px;padding:4px 10px}
+body.portrait #selBosses{gap:7px}
+body.portrait .selBossFace{bottom:20px}
+body.portrait .selBossName{height:20px;font-size:10px}
+
+/* ---- 12 good heroes: landscape 6x2, portrait 4x3 (Stanley mockup) ---- */
+#selGrid{grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr;gap:9px}
+.selCell .selFace{bottom:34px;background-size:600% 200%}
+.selCell .selStrip{height:34px;font-size:15px}
+#selArt{background-size:800% 3600%}
+#selSkillIcon,#skillImg{background-size:1200% 100%}
+body.portrait #selGrid{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr 1fr;height:462px;gap:8px}
+body.portrait .selCell .selFace{bottom:28px}
+body.portrait .selCell .selStrip{height:28px;font-size:13px}
+body.portrait #selBanner{height:58px}
+body.portrait #selName{font-size:27px}
+body.portrait #selArtBox{height:128px}
+body.portrait #selArt{width:102px;height:128px}
+body.portrait #selDetail{gap:5px;padding:8px 12px}
+body.portrait #selDetailName{font-size:21px}
+body.portrait #selSkillRow{font-size:19px}
+body.portrait #selVoiceText{font-size:15px;padding:6px 8px}
+body.portrait #selStats{font-size:15px}
+body.portrait .selDiff{padding:8px 2px}
+body.portrait #selStart{font-size:30px;padding:9px}
+
+body.portrait #subtitle{bottom:auto;top:118px;font-size:24px}
+.selCell .selStrip{white-space:nowrap;overflow:hidden}
+
+/* ---- select faces: equal-ratio cover crop, never stretched (Stanley) ----
+   heads.webp cells are 240x320 (0.75). Landscape cells were ~0.42 ratio
+   (tall/narrow, faces stretched vertically), portrait ~0.96 (faces pulled
+   wide). JS layoutSelectFaces() sets px background-size/position for a
+   true cover crop; grid height is capped so cells sit near the source
+   ratio, the array moves up, and banner/START bottoms align. */
+#cover{background-image:var(--cover)}
+body.portrait #cover{background-image:var(--cover-portrait)}
+#selTitle{margin-top:6px}
+#selMain{padding-top:8px}
+#selLeft{justify-content:flex-start}
+#selGrid{flex:none;height:430px}
+#selBanner{margin-top:auto}
+#selRight{justify-content:flex-start}
+#selStart{margin-top:auto}
+body.portrait #selGrid{height:520px}
+body.portrait #selStart{margin-top:auto}
+
+.selDiff span{display:block;font-size:12px;letter-spacing:1px;opacity:.85}
+body.portrait .selDiff span{font-size:11px}
