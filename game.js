@@ -506,13 +506,18 @@ var quiz={qs:[],i:0,right:0,answered:false,advanceTimer:null,advToken:0};
 function startQuiz(){
   S.mode='quiz';bgm('');stopVoice();show('joy',false);show('skillBtn',false);show('quiz',true);
   var tiers=['kindergarten','grade1_2','grade3_4'];
-  var types=[['listen_picture','listen_picture','picture_word'],
-             ['listen_picture','sentence_listen','picture_word'],
-             ['sentence_listen','first_sound','catchphrase','listen_picture']][SEL.q];
+  // Three non-overlapping pools (Stanley 2026-12-30: tiers must feel
+  // different). Easy = one spoken word, far-apart pictures. Normal = a
+  // short sentence/action clue, same-family pictures. Hard = first
+  // sound, catchphrase-to-character, or a two-clue description.
+  var types=[['listen_picture'],
+             ['sentence_listen'],
+             ['first_sound','catchphrase','clue_listen']][SEL.q];
   var pool=window.QUIZ.filter(function(q){return q.tier===tiers[SEL.q]&&types.indexOf(q.type)>=0;}),qs=[];
-  // Scene word pack first: words from the scene just played (has-icon set).
+  // At most one scene-word question per quiz, so the tier's type mix
+  // (especially hard) is not crowded out by the scene pack.
   var scenePool=pool.filter(function(q){return q.scene===S.scene;});
-  while(qs.length<3&&scenePool.length){var sq=scenePool.splice(Math.floor(Math.random()*scenePool.length),1)[0];
+  if(scenePool.length){var sq=scenePool.splice(Math.floor(Math.random()*scenePool.length),1)[0];
     qs.push(sq);pool.splice(pool.indexOf(sq),1);}
   if(pool.length<3-qs.length)pool=pool.concat(window.QUIZ.filter(function(q){return q.tier===tiers[SEL.q]&&qs.indexOf(q)<0;}));
   while(qs.length<3&&pool.length){qs.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);}
@@ -530,18 +535,20 @@ function compCard(ci,locked){
 function renderCards(){var box=el('quizCards');box.innerHTML='';var pool=quiz.pool||compPool();
   for(var i=0;i<3;i++)box.appendChild(compCard(pool[i%pool.length],i>=quiz.right));}
 var ICON_ORDER=['carrot','apple','banana','cake','egg','milk','fish','bird','cat','dog','pig','rabbit','car','bus','shoe','sock','cup','tree','sun','moon','star','ghost','king','robot','dig','jump','run','sleep','eat','read','drink','sit','sing','red','big','friend','shop-carrot','shop-shoes','shop-gloves','shop-shield','shop-star','shop-heart','speaker','coin','sunny','king viking','queen spooky','mega mole girl','billip','super rabbit boy'];
-var LETTER_WORD={C:'carrot',M:'moon',S:'star',B:'bus',R:'robot',T:'tree'};
 function iconPos(name){var i=ICON_ORDER.indexOf(name);if(i<0)i=ICON_ORDER.indexOf('star');
   return (i%8)/7*100+'% '+Math.floor(i/8)/6*100+'%';}
 function iconHtml(word){
-  var w=String(word).toLowerCase(),badge='';
+  var w=String(word).toLowerCase();
+  // Single-letter options (first-sound questions): show the letter itself,
+  // big and plain. No picture substitute and no corner badge (Stanley
+  // 2026-12-30: remove the red icon at the option's top-right).
+  if(w.length===1)return '<span class="letterPic">'+w.toUpperCase()+'</span>';
   var KW=[['mega mole','mega mole girl'],['singing dog','dog'],['queen','queen spooky'],
     ['king viking','king viking'],['rabbit','rabbit'],['robot','robot'],['castle','king'],
     ['pirate','friend'],['wizard','king'],['treasure','coin'],['magic','star'],['dig','dig'],
     ['jump','jump'],['run','run'],['sing','sing'],['fly','bird'],['swim','fish'],['eat','eat']];
   if(ICON_ORDER.indexOf(w)<0){for(var ki=0;ki<KW.length;ki++)if(w.indexOf(KW[ki][0])>=0){w=KW[ki][1];break;}}
-  if(w.length===1&&LETTER_WORD[w.toUpperCase()]){badge='<span class="letterBadge">'+w.toUpperCase()+'</span>';w=LETTER_WORD[w.toUpperCase()];}
-  return '<span class="icon" style="background-position:'+iconPos(w)+'"></span>'+badge;
+  return '<span class="icon" style="background-position:'+iconPos(w)+'"></span>';
 }
 function speakerSvg(){return '<span class="icon" style="background-position:'+iconPos('speaker')+'"></span>';}
 function starRow(n){var h='';for(var i=0;i<3;i++)h+='<span class="icon'+(i<n?'':' off')+'" style="background-position:'+iconPos('star')+'"></span>';return h;}
@@ -564,14 +571,14 @@ function askQ(){
   var q=quiz.qs[quiz.i];quiz.answered=false;quiz.picking=false;
   el('quizTitle').textContent='WAVE '+S.wave+' CLEAR!';
   el('quizStars').innerHTML=starRow(quiz.right);
-  // Pre-readers: picture + listening only. Prompt shows a big picture (or a
-  // speaker cue for listen questions); words stay small aids, never required.
+  // Pre-readers: listening only. The banner never shows the answer picture
+  // (Stanley 2026-12-30: hard questions displayed the answer, and the same
+  // leak existed in picture_word/first_sound at every tier). The spoken
+  // prompt is the clue; options are read aloud in turn as before.
   var promptHtml;
-  if(q.type==='picture_word'||q.type==='first_sound')
-    promptHtml='<span class="qWord">What is this?</span>'+iconHtml(q.answer);
-  else if(q.type==='catchphrase')promptHtml='<span class="qWord">Who says it?</span><span class="qQuote">“'+q.prompt_en+'”</span>';
+  if(q.type==='catchphrase')promptHtml='<span class="qWord">Who says it?</span><span class="qQuote">“'+q.prompt_en+'”</span>';
+  else if(q.type==='first_sound')promptHtml='<span class="qWord">Listen! Which one?</span>';
   else promptHtml='<span class="qWord">Listen! Tap the picture!</span>';
-  // listen questions: big ear cue only, do not reveal the answer picture
   el('quizPrompt').innerHTML=promptHtml;
   el('listenBtn').innerHTML=speakerSvg();
   var box=el('quizOpts');box.innerHTML='';
