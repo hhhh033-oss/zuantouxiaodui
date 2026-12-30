@@ -660,7 +660,7 @@ listenBtnEl.addEventListener('click',function(e){e.preventDefault();});
 
 // ---------- shop ----------
 // 24 equipment (enrichment/equipment/equipment.json), original blocky icons.
-// Effects are real; stack max 3 (shield refresh). Prices 15/30/55/90.
+// Effects are real; stack max 3 (shield refresh). Prices 15/30/45/75 (2026-12-30 coin economy: output +~40%, high tiers cut).
 function itemCount(i){return S.items[i]||0;}
 var SHOP=[
  {name:'Super Carrot',equip:0,ds:'+2 hearts',price:15,apply:function(){S.hearts=Math.min(S.maxHearts,S.hearts+2);hud();}},
@@ -668,25 +668,25 @@ var SHOP=[
  {name:'Big Gloves',equip:2,ds:'Attack +15%',price:30,apply:function(){S.atk*=1.15;}},
  {name:'Frog Shield',equip:3,ds:'Block 1 hit',price:30,refresh:1,apply:function(){S.shield=Math.max(S.shield,1);}},
  {name:'Spiky Hat',equip:4,ds:'Thorns hurt foes',price:30,apply:function(){}},
- {name:'Water Power-Up',equip:5,ds:'Splash shots',price:55,apply:function(){}},
- {name:'Fire Power-Up',equip:6,ds:'Burning shots',price:55,apply:function(){}},
- {name:'Light Power-Up',equip:7,ds:'Strong vs ghosts',price:55,apply:function(){}},
- {name:'Mega Wand',equip:8,ds:'Skill cools faster',price:55,apply:function(){S.skillCdMax=Math.max(4,(S.skillCdMax||10)*.8);}},
+ {name:'Water Power-Up',equip:5,ds:'Splash shots',price:45,apply:function(){}},
+ {name:'Fire Power-Up',equip:6,ds:'Burning shots',price:45,apply:function(){}},
+ {name:'Light Power-Up',equip:7,ds:'Strong vs ghosts',price:45,apply:function(){}},
+ {name:'Mega Wand',equip:8,ds:'Skill cools faster',price:45,apply:function(){S.skillCdMax=Math.max(4,(S.skillCdMax||10)*.8);}},
  {name:'Battery',equip:9,ds:'Skill +30%',price:30,apply:function(){S.skillDmgMul*=1.3;}},
- {name:'Turbo Boosters',equip:10,ds:'Speed +8%',price:55,apply:function(){S.speed*=1.08;}},
- {name:'Singing Mic',equip:11,ds:'Song slows foes',price:55,apply:function(){}},
+ {name:'Turbo Boosters',equip:10,ds:'Speed +8%',price:45,apply:function(){S.speed*=1.08;}},
+ {name:'Singing Mic',equip:11,ds:'Song slows foes',price:45,apply:function(){}},
  {name:'Wisdom Map',equip:12,ds:'Boss damage +25%',price:30,apply:function(){}},
- {name:'Starby Bell',equip:13,ds:'Helpers +25%',price:55,apply:function(){S.compDmgMul*=1.25;}},
- {name:'Golden Crown',equip:14,ds:'Attack +30%',price:90,apply:function(){S.atk*=1.3;}},
- {name:'Ultra Glass Shield',equip:15,ds:'2 shields each wave',price:90,refresh:1,apply:function(){S.waveShield=2;S.shield=Math.max(S.shield,2);}},
- {name:'Moon Orb',equip:16,ds:'Ghosts slow down',price:55,apply:function(){}},
+ {name:'Starby Bell',equip:13,ds:'Helpers +25%',price:45,apply:function(){S.compDmgMul*=1.25;}},
+ {name:'Golden Crown',equip:14,ds:'Attack +30%',price:75,apply:function(){S.atk*=1.3;}},
+ {name:'Ultra Glass Shield',equip:15,ds:'2 shields each wave',price:75,refresh:1,apply:function(){S.waveShield=2;S.shield=Math.max(S.shield,2);}},
+ {name:'Moon Orb',equip:16,ds:'Ghosts slow down',price:45,apply:function(){}},
  {name:'Pirate Hook',equip:17,ds:'Shots may stun',price:30,apply:function(){}},
  {name:'Digging Claws',equip:18,ds:'Bigger skill boom',price:30,apply:function(){}},
- {name:'Robot Antenna',equip:19,ds:'Extra shot target',price:55,apply:function(){}},
- {name:'Magic Mirror',equip:20,ds:'Hurt bounces back',price:55,apply:function(){}},
+ {name:'Robot Antenna',equip:19,ds:'Extra shot target',price:45,apply:function(){}},
+ {name:'Magic Mirror',equip:20,ds:'Hurt bounces back',price:45,apply:function(){}},
  {name:'Treasure Map',equip:21,ds:'More coins',price:30,apply:function(){}},
- {name:'Whale Water Gun',equip:22,ds:'Water push foes',price:55,apply:function(){}},
- {name:'Super Mega Star',equip:23,ds:'All +15%',price:90,apply:function(){S.atk*=1.15;S.speed*=1.15;S.skillDmgMul*=1.15;S.maxHearts++;S.hearts++;hud();}}];
+ {name:'Whale Water Gun',equip:22,ds:'Water push foes',price:45,apply:function(){}},
+ {name:'Super Mega Star',equip:23,ds:'All +15%',price:75,apply:function(){S.atk*=1.15;S.speed*=1.15;S.skillDmgMul*=1.15;S.maxHearts++;S.hearts++;hud();}}];
 function startShop(){
   S.mode='shop';show('shop',true);bgm('calm');
   el('shopCoins').innerHTML=iconHtml('coin')+'<span>'+S.coins+'</span>';
@@ -797,8 +797,16 @@ function burst(x,y,color,n){for(var i=0;i<n;i++){var a=Math.random()*6.28,v=80+M
 function damageEnemy(en,dmg){
   en.hp-=dmg;en.hitT=.15;sfx('hit');
   if(en.hp<=0){en.dead=true;S.kills++;burst(en.x,en.y-40,'#ffd23f',12);
-    var drop=en.coin+(itemCount(21)&&Math.random()<.3*itemCount(21)?1:0);
-    for(var i=0;i<drop;i++)S.coinsArr.push({x:en.x+(Math.random()-.5)*50,y:en.y+(Math.random()-.5)*30,vx:0,vy:0});}
+    // Coin economy +~40% (Stanley: coins slightly short): regular mobs
+    // +30% expected via bonus-coin chance, elites x1.4, coin monster
+    // (type 11) bursts 9 coins in a ring so kids notice it.
+    var drop=en.type===11?9:en.elite?Math.round(en.coin*1.4):
+      en.coin+(Math.random()<.3*en.coin?1:0);
+    drop+=itemCount(21)&&Math.random()<.3*itemCount(21)?1:0;
+    if(en.type===11){burst(en.x,en.y-50,'#ffc61a',30);sfx('coin');
+      for(var i=0;i<drop;i++){var ca=i/drop*6.28;
+        S.coinsArr.push({x:en.x+Math.cos(ca)*70,y:en.y+Math.sin(ca)*38,vx:0,vy:0});}}
+    else for(var i=0;i<drop;i++)S.coinsArr.push({x:en.x+(Math.random()-.5)*50,y:en.y+(Math.random()-.5)*30,vx:0,vy:0});}
 }
 function kingTransform(b,toStage){
   b.stage=toStage;b.transformT=1.6;b.atkT=2.4;b.summonT=3.5;b.whirlT=0;b.chargeT=0;
@@ -817,7 +825,7 @@ function damageBoss(dmg){var b=S.boss;if(!b)return;
     if(want>b.stage)kingTransform(b,want);}
   if(b.hp<=0){burst(b.x,b.y-120,'#ff7b1c',60);sfx('boom');
     var wasFinal=b.final;S.boss=null;
-    for(var i=0;i<25;i++)S.coinsArr.push({x:b.x+(Math.random()-.5)*160,y:b.y+(Math.random()-.5)*80,vx:0,vy:0});
+    for(var i=0;i<35;i++)S.coinsArr.push({x:b.x+(Math.random()-.5)*160,y:b.y+(Math.random()-.5)*80,vx:0,vy:0});
     if(wasFinal)setTimeout(function(){endGame(true);},700);
     else{subtitle(b.name+' DOWN!');bgm(sceneBgm(S.scene));}}}
 function hurtPlayer(){
@@ -1050,7 +1058,11 @@ function update(dt){
   // skill cooldown label
   el('skillCd').textContent=p.skillCd>0?Math.ceil(p.skillCd):'';
   // wave clear
-  if(S.spawnLeft<=0&&S.enemies.length===0&&!S.boss&&S.mode==='battle'){startQuiz();}
+  if(S.spawnLeft<=0&&S.enemies.length===0&&!S.boss&&S.mode==='battle'){
+    // Wave-clear bonus + auto-collect leftover coins so kids never lose
+    // drops they did not walk over: +4 bonus each cleared wave.
+    var bonus=4+S.coinsArr.length;S.coins+=bonus;S.coinsArr=[];hud();
+    subtitle('Wave clear! +'+bonus+' coins');sfx('coin');startQuiz();}
   p.ft+=dt;var fps=p.anim==='run'?12:p.anim==='idle'?8:11;p.frame=Math.floor(p.ft*fps)%8;
 }
 
