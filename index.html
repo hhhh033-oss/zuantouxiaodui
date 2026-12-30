@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Press Start! 方块兔大冒险</title>
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=20261230-6560cb73">
 </head>
 <body>
 <div id="wrap">
@@ -108,19 +108,34 @@ window.__A={};
 (function(){
 var names=["bg.webp", "bgm-boss.mp3", "bgm-calm.mp3", "bgm-fast.mp3", "bgm-field.mp3", "bgm-king1.mp3", "bgm-king2.mp3", "bgm-king3.mp3", "bgm-mystic.mp3", "bgm-win.mp3", "bosses.webp", "cover-portrait.jpg", "cover.jpg", "equipment.webp", "heads.webp", "heroes-a.webp", "heroes-b.webp", "icons.webp", "king-forms.webp", "mobs.webp", "scene-boom-boom-factory.webp", "scene-business-corp.webp", "scene-carrot-castle.webp", "scene-creepy-caves.webp", "scene-lovely-woods.webp", "scene-mount-moon.webp", "scene-super-cup-race.webp", "skill-icons.webp", "sunny.webp", "ui-icons.webp", "voice-billip.mp3", "voice-boss-miss.mp3", "voice-boss-pirate.mp3", "voice-boss-queen.mp3", "voice-boss-rabbit.mp3", "voice-dog.mp3", "voice-frog.mp3", "voice-game-over.mp3", "voice-hurt.mp3", "voice-jody-skill.mp3", "voice-jody.mp3", "voice-king-hurt.mp3", "voice-king-skill.mp3", "voice-king.mp3", "voice-mega.mp3", "voice-moon.mp3", "voice-power.mp3", "voice-press-start.mp3", "voice-robo.mp3", "voice-simon-hurt.mp3", "voice-simon.mp3", "voice-skill.mp3", "voice-strong.mp3", "voice-sunny-win.mp3", "voice-you-win.mp3"];
 var mime={jpg:'image/jpeg',png:'image/png',webp:'image/webp',mp3:'audio/mpeg'};
-var done=0;
+// Version query on every file: a phone must never pair new game.js with a
+// stale cached style.css (that mismatch shrank the quiz letter blocks).
+var VER='20261230-6560cb73';
+var done=0,failed=[];
 function finish(){done++;if(done<names.length)return;
-  var q=document.createElement('script');q.src='./quiz.js';
-  q.onload=function(){var g=document.createElement('script');g.src='./game.js';
+  if(failed.length){var l=document.getElementById('loading');
+    if(l)l.textContent='LOADING... ('+failed.length+' files retrying)';}
+  var q=document.createElement('script');q.src='./quiz.js?v='+VER;
+  q.onload=function(){var g=document.createElement('script');g.src='./game.js?v='+VER;
     g.onload=function(){var l=document.getElementById('loading');if(l)l.remove();};
     document.body.appendChild(g);};
   document.body.appendChild(q);}
 names.forEach(function(fn){
-  fetch('assets-b64/'+fn+'.txt').then(function(r){return r.text();}).then(function(t){
-    var ext=fn.split('.').pop();
-    window.__A[fn]='data:'+(mime[ext]||'application/octet-stream')+';base64,'+t.trim();
-    finish();
-  }).catch(function(){finish();});
+  var tries=0;
+  (function load(){
+    fetch('assets-b64/'+fn+'.txt?v='+VER).then(function(r){
+      if(!r.ok)throw new Error(r.status);return r.text();
+    }).then(function(t){
+      t=t.trim();
+      if(t.length<100||/[^A-Za-z0-9+/=]/.test(t))throw new Error('bad asset');
+      var ext=fn.split('.').pop();
+      window.__A[fn]='data:'+(mime[ext]||'application/octet-stream')+';base64,'+t;
+      finish();
+    }).catch(function(){
+      if(++tries<3){setTimeout(load,600*tries);}
+      else{failed.push(fn);finish();}
+    });
+  })();
 });
 })();
 </script>

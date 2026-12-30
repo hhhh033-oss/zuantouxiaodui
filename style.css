@@ -53,8 +53,13 @@ html,body{height:100%;height:100dvh;overflow:hidden;background:#1e5c2e;font-fami
 .optBtn:before{content:"";position:absolute;left:14px;top:10px;right:14px;height:26px;border-radius:999px;background:linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none}
 .optBtn .optPic{flex:none;width:150px;height:106px;display:flex;align-items:center;justify-content:center;position:relative}
 .optBtn .optPic .icon{width:106px;height:106px}
-.optBtn .letterPic{width:96px;height:96px;border-radius:24px;background:linear-gradient(#fff3b0,#ffd94d);border:5px solid #5b3a1a;color:#4a2c10;font-size:62px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 rgba(60,35,5,.5)}
-.optBtn .optWord{flex:1;font-size:36px;font-weight:900;color:#6b4423}
+.optBtn .letterPic{width:104px;height:104px;border-radius:24px;background:linear-gradient(#fff3b0,#ffd94d);border:5px solid #5b3a1a;color:#4a2c10;font-size:68px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 rgba(60,35,5,.5);flex:none}
+/* letter option: the single letter block centred in the bar's free space */
+.optBtn.letterOpt .optPic{flex:1;width:auto}
+body.portrait .optBtn .letterPic{width:132px;height:132px;font-size:87px}
+/* option icons inset so atlas edge artwork is not clipped (see optIconPos) */
+.optBtn .optPic .icon.optIcon,.optBtn .optSpk .icon.optIcon,.listenBtn .icon.optIcon{background-size:720% 630%;clip-path:inset(4.5%);filter:none}
+.optBtn .optWord{flex:1;font-size:38px;font-weight:900;color:#6b4423;text-align:center}
 .optBtn .optSpk{flex:none;width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9fdcff,#29a7ff 72%);border:4px solid #5b3a1a;display:flex;align-items:center;justify-content:center;padding:9px;box-shadow:0 4px 0 rgba(60,35,5,.55)}
 .optBtn .optSpk .icon{width:100%;height:100%}
 .optBtn.reading{background:linear-gradient(#fff7c4,#ffd94d);border-color:#e08a00;box-shadow:0 0 0 7px rgba(255,210,63,.85),0 0 34px 8px rgba(255,190,0,.75),0 7px 0 rgba(60,35,5,.55);animation:barBounce .45s ease-in-out infinite alternate}
@@ -110,7 +115,7 @@ body.portrait #quizPrompt .icon{width:104px;height:104px}
 body.portrait .optBtn{height:138px;border-radius:34px}
 body.portrait .optBtn .optPic{width:150px;height:124px}
 body.portrait .optBtn .optPic .icon{width:124px;height:124px}
-body.portrait .optBtn .optWord{font-size:34px}
+body.portrait .optBtn .optWord{font-size:36px}
 body.portrait #quizBottom{flex-direction:column;gap:14px;margin-top:auto}
 body.portrait #quizCards{gap:10px}
 body.portrait .card{width:158px;font-size:17px;padding:5px 8px}

@@ -41,7 +41,12 @@ fit();
 function clampGround(o){var cx=WORLD_W/2,cy=WORLD_H/2,rx=1180,ry=780;
   var dx=(o.x-cx)/rx,dy=(o.y-cy)/ry,d=dx*dx+dy*dy;
   if(d>1){var k=1/Math.sqrt(d);o.x=cx+(o.x-cx)*k;o.y=cy+(o.y-cy)*k;}}
-var IMG={};['king-forms.webp','bosses.webp','mobs.webp','bg.webp','scene-carrot-castle.webp','scene-lovely-woods.webp','scene-creepy-caves.webp','scene-super-cup-race.webp','scene-boom-boom-factory.webp','scene-mount-moon.webp','scene-business-corp.webp','cover.jpg','icons.webp','sunny.webp','heroes-a.webp','heroes-b.webp','heads.webp','skill-icons.webp','equipment.webp','ui-icons.webp'].forEach(function(n){var i=new Image();i.src=A(n);IMG[n]=i;});
+var IMG={};['king-forms.webp','bosses.webp','mobs.webp','bg.webp','scene-carrot-castle.webp','scene-lovely-woods.webp','scene-creepy-caves.webp','scene-super-cup-race.webp','scene-boom-boom-factory.webp','scene-mount-moon.webp','scene-business-corp.webp','cover.jpg','icons.webp','sunny.webp','heroes-a.webp','heroes-b.webp','heads.webp','skill-icons.webp','equipment.webp','ui-icons.webp'].forEach(function(n){var i=new Image();
+  // One retry with a cache-buster if a network load fails, so a flaky
+  // connection does not leave blank icons/backgrounds for the whole run.
+  i.onerror=function(){if(i.dataset.retried)return;i.dataset.retried=1;
+    var s=A(n);if(s.indexOf('data:')!==0)i.src=s+(s.indexOf('?')<0?'?':'&')+'retry=1';};
+  i.src=A(n);IMG[n]=i;});
 document.documentElement.style.setProperty('--cover','url('+A('cover.jpg')+')');
 document.documentElement.style.setProperty('--cover-portrait','url('+A('cover-portrait.jpg')+')');
 document.documentElement.style.setProperty('--icons','url('+A('icons.webp')+')');
@@ -560,20 +565,31 @@ function renderCards(){var box=el('quizCards');box.innerHTML='';var pool=quiz.po
 var ICON_ORDER=['carrot','apple','banana','cake','egg','milk','fish','bird','cat','dog','pig','rabbit','car','bus','shoe','sock','cup','tree','sun','moon','star','ghost','king','robot','dig','jump','run','sleep','eat','read','drink','sit','sing','red','big','friend','shop-carrot','shop-shoes','shop-gloves','shop-shield','shop-star','shop-heart','speaker','coin','sunny','king viking','queen spooky','mega mole girl','billip','super rabbit boy'];
 function iconPos(name){var i=ICON_ORDER.indexOf(name);if(i<0)i=ICON_ORDER.indexOf('star');
   return (i%8)/7*100+'% '+Math.floor(i/8)/6*100+'%';}
+// Quiz option icons are drawn inset (background-size 720% 630% in CSS) so
+// atlas artwork that touches its cell edge is not clipped and no sliver of
+// the neighbouring cell shows. Position centres the 90%-sized cell.
+function optIconPos(name){var i=ICON_ORDER.indexOf(name);if(i<0)i=ICON_ORDER.indexOf('star');
+  return ((0.9*(i%8)-0.05)/6.2*100)+'% '+((0.9*Math.floor(i/8)-0.05)/5.3*100)+'%';}
 function iconHtml(word){
   var w=String(word).toLowerCase();
-  // Single-letter options (first-sound questions): show the letter itself,
-  // big and plain. No picture substitute and no corner badge (Stanley
-  // 2026-12-30: remove the red icon at the option's top-right).
-  if(w.length===1)return '<span class="letterPic">'+w.toUpperCase()+'</span>';
+  // Single-letter options (first-sound questions): one big letter block,
+  // centred in the bar, nothing else (Stanley 2026-12-30: the letter was
+  // duplicated small+large and the bar was mostly blank; on his phone a
+  // stale cached stylesheet also shrank the block, so the core size is
+  // inline and does not depend on the stylesheet being fresh).
+  if(w.length===1){var ls=PORTRAIT?132:104;
+    return '<span class="letterPic" style="width:'+ls+'px;height:'+ls+'px;font-size:'+
+      Math.round(ls*0.66)+'px;display:flex;align-items:center;justify-content:center;'+
+      'border-radius:24px;background:linear-gradient(#fff3b0,#ffd94d);border:5px solid #5b3a1a;'+
+      'color:#4a2c10;font-weight:900;box-shadow:0 5px 0 rgba(60,35,5,.5)">'+w.toUpperCase()+'</span>';}
   var KW=[['mega mole','mega mole girl'],['singing dog','dog'],['queen','queen spooky'],
     ['king viking','king viking'],['rabbit','rabbit'],['robot','robot'],['castle','king'],
     ['pirate','friend'],['wizard','king'],['treasure','coin'],['magic','star'],['dig','dig'],
     ['jump','jump'],['run','run'],['sing','sing'],['fly','bird'],['swim','fish'],['eat','eat']];
   if(ICON_ORDER.indexOf(w)<0){for(var ki=0;ki<KW.length;ki++)if(w.indexOf(KW[ki][0])>=0){w=KW[ki][1];break;}}
-  return '<span class="icon" style="background-position:'+iconPos(w)+'"></span>';
+  return '<span class="icon optIcon" style="background-position:'+optIconPos(w)+'"></span>';
 }
-function speakerSvg(){return '<span class="icon" style="background-position:'+iconPos('speaker')+'"></span>';}
+function speakerSvg(){return '<span class="icon optIcon" style="background-position:'+optIconPos('speaker')+'"></span>';}
 function starRow(n){var h='';for(var i=0;i<3;i++)h+='<span class="icon'+(i<n?'':' off')+'" style="background-position:'+iconPos('star')+'"></span>';return h;}
 function burstStars(layerId,x,y){
   var layer=el(layerId);if(!layer)return;
@@ -607,9 +623,15 @@ function askQ(){
   var box=el('quizOpts');box.innerHTML='';
   var bars=[];
   q.options.forEach(function(opt,oi){
-    var b=document.createElement('button');b.type='button';b.className='optBtn';b.setAttribute('data-opt',opt);
+    var b=document.createElement('button');b.type='button';
+    var isLetter=String(opt).length===1;
+    b.className='optBtn'+(isLetter?' letterOpt':'');b.setAttribute('data-opt',opt);
     b.addEventListener('pointerenter',function(){if(!quiz.answered&&!quiz.picking){kb.quiz=oi;kbQuizRender();}});
-    b.innerHTML='<span class="optPic">'+iconHtml(opt)+'</span><span class="optWord">'+opt+'</span>'+
+    // Letter options show the letter once, as a centred block; picture
+    // options show icon + word. Never both a letter block and the letter
+    // again as the word (that duplication was Stanley's screenshot bug).
+    b.innerHTML='<span class="optPic">'+iconHtml(opt)+'</span>'+
+      (isLetter?'':'<span class="optWord">'+opt+'</span>')+
       '<span class="optSpk" data-spk="1">'+speakerSvg()+'</span>';
     b.addEventListener('pointerdown',function(ev){
       if(ev.target&&ev.target.closest&&ev.target.closest('[data-spk]')){
@@ -1672,6 +1694,11 @@ window.__PS={state:function(){return{mode:S.mode,wave:S.wave,hearts:S.hearts,coi
    rings:S.rings.length,bgmMode:bgmMode}:null;},
  teleport:function(x,y){S.p.x=x;S.p.y=y;S.cam.x=Math.max(0,Math.min(WORLD_W-W,x-W/2));S.cam.y=Math.max(0,Math.min(WORLD_H-H,y-H/2));},
  quizAnswer:function(){return quiz.qs[quiz.i]?quiz.qs[quiz.i].answer:null;},
+ quizAt:function(idx){S.mode='quiz';bgm('');show('cover',false);show('select',false);show('shop',false);
+   show('result',false);show('hud',false);show('joy',false);show('skillBtn',false);show('quiz',true);
+   if(quiz.advanceTimer)clearTimeout(quiz.advanceTimer);
+   quiz={qs:[window.QUIZ[idx]],i:0,right:0,answered:false,advanceTimer:null,advToken:quiz.advToken+1,pool:compPool()};
+   renderCards();askQ();return window.QUIZ[idx];},
  quizInfo:function(){return{i:quiz.i,answered:quiz.answered,picking:!!quiz.picking,right:quiz.right,readLog:readLog.slice(),bgmMode:bgmMode,kb:kb.quiz};},
  kb:function(){return{quiz:kb.quiz,shop:kb.shop,zone:kb.zone,result:kb.result,hero:SEL.hero,q:SEL.q,g:SEL.g};},
  enemyTypes:function(){return S.enemies.map(function(e){return e.type;});},
