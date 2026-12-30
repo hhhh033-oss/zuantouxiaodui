@@ -19,7 +19,7 @@ html,body{height:100%;height:100dvh;overflow:hidden;background:#2e7d32;font-fami
 #waveLabel{background:rgba(255,248,225,.94);border:3px solid #222;border-radius:999px;padding:4px 26px;font-size:26px;font-weight:900;color:#222}
 #coinLabel{background:rgba(255,248,225,.94);border:3px solid #222;border-radius:999px;padding:4px 20px 4px 8px;font-size:26px;font-weight:900;color:#222;display:flex;align-items:center;gap:8px}
 .coinDot{display:inline-flex;width:34px;height:34px;border-radius:50%;background:#ffc61a;border:3px solid #b97e00;color:#7a5200;align-items:center;justify-content:center;font-size:20px}
-#subtitle{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(20,20,20,.82);color:#fff;font-size:30px;font-weight:800;padding:8px 30px;border-radius:16px;z-index:6;pointer-events:none;white-space:nowrap}
+#subtitle{position:absolute;left:50%;bottom:18px;z-index:12;transform:translateX(-50%);background:rgba(20,20,20,.82);color:#fff;font-size:30px;font-weight:800;padding:8px 30px;border-radius:16px;pointer-events:none;white-space:nowrap}
 #joy{position:absolute;left:34px;bottom:34px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.30);border:4px solid rgba(255,255,255,.75);z-index:7}
 #joyKnob{position:absolute;left:50%;top:50%;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.92);border:4px solid #222;transform:translate(-50%,-50%)}
 #skillBtn{position:absolute;right:34px;bottom:34px;width:128px;height:128px;border-radius:50%;background:#ffb300;border:5px solid #222;z-index:7;padding:10px;overflow:hidden}
@@ -32,18 +32,33 @@ html,body{height:100%;height:100dvh;overflow:hidden;background:#2e7d32;font-fami
 .bigBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #222}
 .panel h1{font-size:64px;font-weight:900;color:#222}
 .panel h2{font-size:42px;font-weight:900;color:#222}
-#quizStars{font-size:44px;color:#ffb300;letter-spacing:10px}
+#quiz{justify-content:flex-start;gap:8px;padding:16px 24px}
+#quizTitle{font-size:36px;line-height:1.1}
+#quizStars{font-size:36px;line-height:1.1;color:#ffb300;letter-spacing:10px}
 #quizStars .off{color:#cfcfcf}
-#quizPrompt{font-size:36px;font-weight:900;color:#333;min-height:48px}
-.listenBtn{background:#4db6ff;border:4px solid #222;border-radius:999px;font-size:28px;font-weight:900;padding:10px 44px;color:#fff;box-shadow:0 5px 0 #222;cursor:pointer}
-#quizOpts{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
-.optBtn{min-width:230px;min-height:118px;background:#fff;border:5px solid #222;border-radius:26px;font-size:44px;font-weight:900;color:#222;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px}
-.optBtn svg{width:62px;height:62px}
+#quizPromptRow{display:flex;align-items:center;gap:16px;min-height:56px}
+#quizPrompt{font-size:34px;font-weight:900;color:#333}
+#quizPrompt svg{width:64px;height:64px;vertical-align:middle}
+.listenBtn{width:64px;height:64px;border-radius:50%;background:#4db6ff;border:4px solid #222;color:#fff;box-shadow:0 5px 0 #222;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+.listenBtn svg{width:36px;height:36px}
+.listenBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #222}
+/* Answer bars: full-width horizontal strips stacked vertically, big picture first
+   (pre-readers answer by listening + picture; the word is only a small aid). */
+#quizOpts{display:flex;flex-direction:column;gap:12px;width:900px;max-width:100%}
+.optBtn{width:100%;height:104px;background:#fff;border:5px solid #222;border-radius:26px;color:#222;cursor:pointer;display:flex;flex-direction:row;align-items:center;gap:22px;padding:8px 18px 8px 26px;text-align:left;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.optBtn .optPic{flex:none;width:240px;height:92px;display:flex;align-items:center;justify-content:center}
+.optBtn .optPic svg{width:84px;height:84px}
+.optBtn .optWord{flex:1;font-size:28px;font-weight:900;color:#555}
+.optBtn .optSpk{flex:none;width:68px;height:68px;border-radius:50%;background:#4db6ff;border:4px solid #222;display:flex;align-items:center;justify-content:center}
+.optBtn .optSpk svg{width:38px;height:38px}
+.optBtn.reading{background:#fff3b0;border-color:#e08a00;box-shadow:0 0 0 6px #ffd23f,0 5px 0 rgba(0,0,0,.25)}
+.optBtn.picked{background:#ffe082}
 .optBtn.right{background:#b9f2b0;border-color:#1d7a1d}
 .optBtn.wrong{background:#ffd2d2}
-#quizCards{display:flex;gap:18px}
-.card{width:200px;background:#fff;border:4px solid #222;border-radius:20px;padding:10px;font-size:22px;font-weight:900;color:#222}
-.card canvas{width:104px;height:104px}
+#quizBottom{display:flex;align-items:center;gap:22px;min-height:92px}
+#quizCards{display:flex;gap:14px}
+.card{width:170px;background:#fff;border:4px solid #222;border-radius:20px;padding:6px 10px;font-size:20px;font-weight:900;color:#222;display:flex;align-items:center;gap:8px}
+.card canvas{width:56px;height:56px;flex:none}
 .card.locked{filter:grayscale(1);opacity:.45}
 #shopCoins{font-size:30px;font-weight:900}
 #shopItems{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
@@ -81,11 +96,15 @@ html,body{height:100%;height:100dvh;overflow:hidden;background:#2e7d32;font-fami
   <div id="quiz" class="panel hidden">
     <h2 id="quizTitle">WAVE CLEAR!</h2>
     <div id="quizStars"></div>
-    <div id="quizPrompt"></div>
-    <button id="listenBtn" class="listenBtn" type="button">听一听</button>
+    <div id="quizPromptRow">
+      <button id="listenBtn" class="listenBtn" type="button" aria-label="Listen again"></button>
+      <div id="quizPrompt"></div>
+    </div>
     <div id="quizOpts"></div>
-    <div id="quizCards"></div>
-    <button id="quizNext" class="bigBtn hidden" type="button">Next</button>
+    <div id="quizBottom">
+      <div id="quizCards"></div>
+      <button id="quizNext" class="bigBtn hidden" type="button">Next</button>
+    </div>
   </div>
 
   <div id="shop" class="panel hidden">
@@ -275,7 +294,37 @@ function synthBgm(mode){ // fallback only if BGM file fails to load
   var notes=BGM_NOTES[mode]||BGM_NOTES.battle;bgmStep=0;
   bgmTimer=setInterval(function(){if(muted||!AC)return;beep(notes[bgmStep%notes.length],.32,'triangle',.035);if(bgmStep%2===0)beep(notes[bgmStep%notes.length]/2,.4,'sine',.04);bgmStep++;},340);
 }
-function speak(t){subtitle(t);try{if(window.speechSynthesis){speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.88;speechSynthesis.speak(u);}}catch(e){}}
+function speak(t){subtitle(t);try{if(window.speechSynthesis){speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.82;speechSynthesis.speak(u);}}catch(e){}}
+// Sequential read-aloud for the quiz: prompt first, then each answer in turn,
+// highlighting the bar being read. Falls back to timers when TTS is unavailable
+// or muted so the highlight walk still happens for pre-readers.
+var readToken=0,readLog=[];
+function speakSeq(items,done){
+  var my=++readToken,i=0;
+  try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}
+  function step(){
+    if(my!==readToken)return;
+    if(i>=items.length){if(done)done();return;}
+    var it=items[i++];readLog.push(it.text);
+    if(it.el)it.el.classList.add('reading');
+    subtitle(it.text);
+    var moved=false;
+    function next(){if(moved||my!==readToken)return;moved=true;
+      if(it.el)it.el.classList.remove('reading');
+      setTimeout(step,260);}
+    var est=Math.max(750,it.text.length*95);
+    if(!muted&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
+      try{var u=new SpeechSynthesisUtterance(it.text);u.lang='en-US';u.rate=.8;
+        u.onend=next;u.onerror=next;speechSynthesis.speak(u);
+        setTimeout(next,est+2500); // safety: never stall on a silent engine
+      }catch(e){setTimeout(next,est);}
+    }else setTimeout(next,est);
+  }
+  step();
+}
+function stopRead(){readToken++;try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}
+  var rs=document.querySelectorAll('.optBtn.reading');
+  for(var i=0;i<rs.length;i++)rs[i].classList.remove('reading');}
 var subT=null;
 function subtitle(t){var el=document.getElementById('subtitle');el.textContent=t;el.classList.remove('hidden');clearTimeout(subT);subT=setTimeout(function(){el.classList.add('hidden');},2800);}
 // Character voice clips cut from the book audio, with English subtitles.
@@ -364,7 +413,7 @@ function spawnBoss(){S.boss={x:S.p.x+620,y:S.p.y-160,hp:90,maxhp:90,frame:0,ft:0
 var quiz={qs:[],i:0,right:0,answered:false};
 function startQuiz(){
   S.mode='quiz';bgm('');stopVoice();show('joy',false);show('skillBtn',false);show('quiz',true);
-  var pool=window.QUIZ.slice(),qs=[];
+  var pool=window.QUIZ.filter(function(q){return q.type==='listen_picture'||q.type==='sentence_listen'||q.type==='catchphrase'||q.type==='first_sound';}),qs=[];
   while(qs.length<3&&pool.length){qs.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);}
   quiz={qs:qs,i:0,right:0,answered:false};
   renderCards();askQ();
@@ -376,58 +425,126 @@ function compCard(ci,locked){
   d.appendChild(c);var t=document.createElement('div');t.textContent=locked?'? ? ?':COMP[ci].name;d.appendChild(t);return d;
 }
 function renderCards(){var box=el('quizCards');box.innerHTML='';for(var i=0;i<3;i++)box.appendChild(compCard(i,i>=quiz.right));}
-var GLYPH={carrot:'#ff7b1c',rabbit:'#ffffff',robot:'#ff4fa3',star:'#ffc61a',moon:'#ffe14d',ghost:'#bfefff',apple:'#ff3b57',cat:'#ffb26b',dog:'#c98a4b',car:'#4db6ff',bus:'#ffd23f',banana:'#ffe14d',egg:'#fff6e0',tree:'#2e9e4f',cake:'#ff9ecb',bird:'#6bd5ff',shoe:'#8a5cff',fish:'#ff9f43',sun:'#ffc61a',pig:'#ffb7d5',cup:'#7ee0d2',king:'#ffc61a',dig:'#b07a45',jump:'#7ee081',run:'#6bd5ff',sleep:'#9aa7ff',eat:'#ffb26b',read:'#c39bff',drink:'#6bd5ff',sit:'#ffd23f',sing:'#ff9ecb',red:'#ff3b3b',big:'#4db6ff',milk:'#ffffff',sock:'#7ee0d2'};
+var GLYPH={carrot:'#ff7b1c',rabbit:'#ffffff',robot:'#ff4fa3',star:'#ffc61a',moon:'#ffe14d',ghost:'#bfefff',apple:'#ff3b57',cat:'#ffb26b',dog:'#c98a4b',car:'#4db6ff',bus:'#ffd23f',banana:'#ffe14d',egg:'#fff6e0',tree:'#2e9e4f',cake:'#ff9ecb',bird:'#6bd5ff',shoe:'#8a5cff',fish:'#ff9f43',sun:'#ffc61a',pig:'#ffb7d5',cup:'#7ee0d2',king:'#ffc61a',dig:'#b07a45',jump:'#7ee081',run:'#6bd5ff',sleep:'#9aa7ff',eat:'#ffb26b',read:'#c39bff',drink:'#6bd5ff',sit:'#ffd23f',sing:'#ff9ecb',red:'#ff3b3b',big:'#4db6ff',milk:'#ffffff',sock:'#7ee0d2',sunny:'#ffd9a0','king viking':'#ffcf1f','queen spooky':'#bfefff','mega mole girl':'#b388ff',billip:'#ffd23f'};
+var LETTER_WORD={C:'carrot',M:'moon',S:'star',B:'bus',R:'robot',T:'tree'};
 function glyph(word){
-  var c=GLYPH[word]||'#ffd23f',inner='';
-  if(word==='star')inner='<polygon points="42,4 52,32 82,32 58,50 67,80 42,62 17,80 26,50 2,32 32,32" fill="'+c+'" stroke="#222" stroke-width="4"/>';
-  else if(word==='moon')inner='<path d="M58 6 A38 38 0 1 0 58 78 A30 30 0 1 1 58 6Z" fill="'+c+'" stroke="#222" stroke-width="4"/>';
-  else if(word==='carrot')inner='<polygon points="30,30 58,30 44,82" fill="'+c+'" stroke="#222" stroke-width="4"/><path d="M44 30 L34 8 M44 30 L46 6 M44 30 L58 10" stroke="#2e9e4f" stroke-width="7" fill="none"/>';
-  else if(word==='ghost')inner='<path d="M18 78 L18 38 A24 24 0 0 1 66 38 L66 78 L54 66 L42 78 L30 66Z" fill="'+c+'" stroke="#222" stroke-width="4"/><circle cx="34" cy="40" r="4" fill="#222"/><circle cx="52" cy="40" r="4" fill="#222"/>';
-  else if(word==='rabbit')inner='<ellipse cx="32" cy="22" rx="8" ry="20" fill="#fff" stroke="#222" stroke-width="4"/><ellipse cx="54" cy="22" rx="8" ry="20" fill="#fff" stroke="#222" stroke-width="4"/><rect x="22" y="38" width="42" height="38" fill="#fff" stroke="#222" stroke-width="4"/>';
-  else if(word==='robot')inner='<rect x="18" y="26" width="48" height="42" fill="'+c+'" stroke="#222" stroke-width="4"/><rect x="28" y="68" width="28" height="12" fill="#ffe14d" stroke="#222" stroke-width="4"/><circle cx="34" cy="44" r="5" fill="#222"/><circle cx="52" cy="44" r="5" fill="#222"/>';
-  else if(word==='king')inner='<polygon points="10,66 16,26 34,48 44,18 54,48 70,26 76,66" fill="'+c+'" stroke="#222" stroke-width="4"/>';
-  else if(word==='apple')inner='<circle cx="42" cy="52" r="28" fill="'+c+'" stroke="#222" stroke-width="4"/><path d="M42 26 Q46 10 58 8" stroke="#2e9e4f" stroke-width="6" fill="none"/>';
-  else if(word==='tree')inner='<polygon points="42,4 70,52 54,52 74,78 10,78 30,52 14,52" fill="'+c+'" stroke="#222" stroke-width="4"/>';
-  else inner='<rect x="14" y="14" width="56" height="56" rx="12" fill="'+c+'" stroke="#222" stroke-width="4"/><text x="42" y="58" font-size="36" font-weight="900" text-anchor="middle" fill="#222">'+word.charAt(0).toUpperCase()+'</text>';
+  word=String(word).toLowerCase();
+  if(LETTER_WORD[word.toUpperCase()]&&word.length===1)word=LETTER_WORD[word.toUpperCase()];
+  var c=GLYPH[word]||'#ffd23f',inner='',S=' stroke="#222" stroke-width="4"';
+  if(word==='star')inner='<polygon points="42,4 52,32 82,32 58,50 67,80 42,62 17,80 26,50 2,32 32,32" fill="'+c+'"'+S+'/>';
+  else if(word==='moon')inner='<path d="M58 6 A38 38 0 1 0 58 78 A30 30 0 1 1 58 6Z" fill="'+c+'"'+S+'/>';
+  else if(word==='sun')inner='<circle cx="42" cy="42" r="20" fill="'+c+'"'+S+'/><path d="M42 4v12M42 68v12M4 42h12M68 42h12M15 15l8 8M61 61l8 8M69 15l-8 8M23 61l-8 8" stroke="#ff9f1c" stroke-width="6"/>';
+  else if(word==='carrot')inner='<polygon points="30,30 58,30 44,82" fill="'+c+'"'+S+'/><path d="M44 30 L34 8 M44 30 L46 6 M44 30 L58 10" stroke="#2e9e4f" stroke-width="7" fill="none"/>';
+  else if(word==='ghost'||word==='queen spooky')inner='<path d="M18 78 L18 38 A24 24 0 0 1 66 38 L66 78 L54 66 L42 78 L30 66Z" fill="'+c+'"'+S+'/><circle cx="34" cy="42" r="4" fill="#222"/><circle cx="52" cy="42" r="4" fill="#222"/>'+(word==='queen spooky'?'<polygon points="28,16 34,4 42,14 50,4 56,16" fill="#ffc61a"'+S+'/>':'');
+  else if(word==='rabbit')inner='<ellipse cx="32" cy="20" rx="8" ry="19" fill="#fff"'+S+'/><ellipse cx="54" cy="20" rx="8" ry="19" fill="#fff"'+S+'/><rect x="22" y="36" width="42" height="40" fill="#fff"'+S+'/><circle cx="35" cy="54" r="3.5" fill="#222"/><circle cx="51" cy="54" r="3.5" fill="#222"/>';
+  else if(word==='robot')inner='<rect x="18" y="24" width="48" height="44" fill="'+c+'"'+S+'/><rect x="28" y="68" width="28" height="12" fill="#ffe14d"'+S+'/><circle cx="34" cy="44" r="5" fill="#222"/><circle cx="52" cy="44" r="5" fill="#222"/><path d="M42 24V10" stroke="#222" stroke-width="5"/><circle cx="42" cy="8" r="5" fill="#ff3b57"'+S+'/>';
+  else if(word==='king'||word==='king viking')inner='<polygon points="10,66 16,26 34,48 44,18 54,48 70,26 76,66" fill="'+c+'"'+S+'/><rect x="10" y="66" width="66" height="10" fill="#ff9f1c"'+S+'/>';
+  else if(word==='apple')inner='<circle cx="42" cy="52" r="28" fill="'+c+'"'+S+'/><path d="M42 26 Q46 10 58 8" stroke="#2e9e4f" stroke-width="6" fill="none"/><ellipse cx="56" cy="16" rx="10" ry="6" fill="#2e9e4f"'+S+'/>';
+  else if(word==='banana')inner='<path d="M16 14 Q20 62 70 70 Q34 76 20 34 Q14 20 16 14Z" fill="'+c+'"'+S+'/>';
+  else if(word==='tree')inner='<polygon points="42,4 70,52 54,52 74,78 10,78 30,52 14,52" fill="'+c+'"'+S+'/>';
+  else if(word==='dog')inner='<ellipse cx="42" cy="48" rx="26" ry="24" fill="'+c+'"'+S+'/><ellipse cx="18" cy="34" rx="9" ry="18" fill="#8a5a2b"'+S+'/><ellipse cx="66" cy="34" rx="9" ry="18" fill="#8a5a2b"'+S+'/><circle cx="33" cy="44" r="4" fill="#222"/><circle cx="51" cy="44" r="4" fill="#222"/><ellipse cx="42" cy="58" rx="7" ry="5" fill="#222"/>';
+  else if(word==='cat')inner='<polygon points="20,30 24,8 40,22" fill="'+c+'"'+S+'/><polygon points="64,30 60,8 44,22" fill="'+c+'"'+S+'/><circle cx="42" cy="50" r="26" fill="'+c+'"'+S+'/><circle cx="33" cy="48" r="4" fill="#222"/><circle cx="51" cy="48" r="4" fill="#222"/><path d="M14 56h14M56 56h14" stroke="#222" stroke-width="3"/>';
+  else if(word==='pig')inner='<circle cx="42" cy="46" r="28" fill="'+c+'"'+S+'/><ellipse cx="42" cy="54" rx="12" ry="9" fill="#ff8fb5"'+S+'/><circle cx="32" cy="38" r="4" fill="#222"/><circle cx="52" cy="38" r="4" fill="#222"/>';
+  else if(word==='bird')inner='<ellipse cx="42" cy="50" rx="24" ry="22" fill="'+c+'"'+S+'/><polygon points="62,44 80,50 62,58" fill="#ff9f1c"'+S+'/><circle cx="50" cy="42" r="4" fill="#222"/><path d="M28 56 Q40 44 52 56" fill="#4db6ff"'+S+'/>';
+  else if(word==='fish')inner='<path d="M8 42 Q34 14 62 42 Q34 70 8 42Z" fill="'+c+'"'+S+'/><polygon points="60,42 80,24 80,60" fill="#ff7b1c"'+S+'/><circle cx="28" cy="38" r="4" fill="#222"/>';
+  else if(word==='car'||word==='bus')inner='<rect x="8" y="34" width="68" height="28" rx="8" fill="'+c+'"'+S+'/><rect x="20" y="16" width="42" height="22" rx="6" fill="#bfefff"'+S+'/><circle cx="24" cy="64" r="10" fill="#333"'+S+'/><circle cx="60" cy="64" r="10" fill="#333"'+S+'/>';
+  else if(word==='egg')inner='<ellipse cx="42" cy="46" rx="24" ry="32" fill="'+c+'"'+S+'/><circle cx="42" cy="52" r="12" fill="#ffb300"'+S+'/>';
+  else if(word==='cake')inner='<rect x="14" y="44" width="56" height="32" fill="'+c+'"'+S+'/><rect x="14" y="32" width="56" height="14" fill="#fff"'+S+'/><path d="M42 32V18" stroke="#222" stroke-width="5"/><circle cx="42" cy="13" r="6" fill="#ffd23f"'+S+'/>';
+  else if(word==='shoe')inner='<path d="M12 62 L12 34 L34 34 L48 50 L74 54 L74 66 L12 66Z" fill="'+c+'"'+S+'/><rect x="12" y="66" width="62" height="8" fill="#fff"'+S+'/>';
+  else if(word==='cup'||word==='milk')inner='<path d="M22 16h40l-5 58H27Z" fill="'+c+'"'+S+'/><path d="M24 34h36" stroke="#4db6ff" stroke-width="7"/>';
+  else if(word==='sock')inner='<path d="M30 8h26v34l16 14a12 12 0 0 1-16 18H40a12 12 0 0 1-10-12Z" fill="'+c+'"'+S+'/><path d="M30 22h26" stroke="#ff3b57" stroke-width="7"/>';
+  else if(word==='dig'||word==='mega mole girl')inner='<rect x="24" y="14" width="38" height="46" fill="#b388ff"'+S+'/><polygon points="62,34 82,42 62,50" fill="#222"/><path d="M10 78 Q42 56 74 78Z" fill="#8a5a2b"'+S+'/>';
+  else if(word==='jump')inner='<path d="M14 70 Q42 8 70 70" fill="none" stroke="'+c+'" stroke-width="8"/><polygon points="70,52 72,74 52,66" fill="'+c+'"'+S+'/>';
+  else if(word==='run')inner='<path d="M10 30h34M6 46h40M12 62h30" stroke="'+c+'" stroke-width="8"/><polygon points="52,22 78,42 52,62" fill="'+c+'"'+S+'/>';
+  else if(word==='sleep')inner='<path d="M56 10 A34 34 0 1 0 56 74 A26 26 0 1 1 56 10Z" fill="#ffe14d"'+S+'/><text x="56" y="30" font-size="26" font-weight="900" fill="#5a6bff">Z</text>';
+  else if(word==='eat')inner='<circle cx="42" cy="46" r="30" fill="#fff"'+S+'/><circle cx="42" cy="46" r="18" fill="'+c+'"'+S+'/>';
+  else if(word==='read')inner='<path d="M42 22 Q28 12 12 18v50q16-6 30 4q14-10 30-4V18q-16-6-30 4Z" fill="'+c+'"'+S+'/><path d="M42 22v50" stroke="#222" stroke-width="4"/>';
+  else if(word==='drink')inner='<path d="M26 14h32l-4 62H30Z" fill="#bfefff"'+S+'/><path d="M28 36h28l-2 40H30Z" fill="'+c+'"/><path d="M50 14 L62 2" stroke="#ff3b57" stroke-width="6"/>';
+  else if(word==='sit')inner='<rect x="24" y="10" width="12" height="44" fill="'+c+'"'+S+'/><rect x="24" y="48" width="40" height="12" fill="'+c+'"'+S+'/><rect x="56" y="58" width="10" height="20" fill="#8a5a2b"'+S+'/>';
+  else if(word==='sing')inner='<circle cx="30" cy="64" r="11" fill="'+c+'"'+S+'/><path d="M41 64V18l26-8v42" fill="none" stroke="#222" stroke-width="6"/><circle cx="56" cy="54" r="11" fill="#6bd5ff"'+S+'/>';
+  else if(word==='red')inner='<circle cx="42" cy="42" r="32" fill="'+c+'"'+S+'/>';
+  else if(word==='big')inner='<rect x="8" y="8" width="68" height="68" rx="12" fill="'+c+'"'+S+'/><path d="M28 56V28M28 28L18 40M28 28l10 12M56 28v28M56 56L46 44M56 56l10-12" stroke="#fff" stroke-width="7" fill="none"/>';
+  else if(word==='sunny')inner='<circle cx="42" cy="40" r="26" fill="'+c+'"'+S+'/><path d="M18 34 Q24 8 44 12 Q66 8 66 34 Q54 20 42 24 Q28 20 18 34Z" fill="#222"/><circle cx="33" cy="42" r="4" fill="#222"/><circle cx="51" cy="42" r="4" fill="#222"/><path d="M32 56 Q42 64 52 56" stroke="#222" stroke-width="4" fill="none"/>';
+  else if(word==='billip')inner='<rect x="22" y="12" width="42" height="40" fill="'+c+'"'+S+'/><circle cx="66" cy="60" r="17" fill="#ff3b3b"'+S+'/><circle cx="34" cy="32" r="4" fill="#222"/><circle cx="52" cy="32" r="4" fill="#222"/>';
+  else inner='<rect x="14" y="14" width="56" height="56" rx="12" fill="'+c+'"'+S+'/><text x="42" y="58" font-size="36" font-weight="900" text-anchor="middle" fill="#222">'+word.charAt(0).toUpperCase()+'</text>';
   return '<svg viewBox="0 0 84 84">'+inner+'</svg>';
 }
+function speakerSvg(){return '<svg viewBox="0 0 84 84"><path d="M14 34h14l22-18v52L28 50H14Z" fill="#fff" stroke="#222" stroke-width="4"/><path d="M58 28q12 14 0 28M66 20q18 22 0 44" fill="none" stroke="#fff" stroke-width="6"/></svg>';}
+function quizPromptText(q){
+  return q.type==='picture_word'?q.read_aloud.split('!')[0]+'!':
+         q.prompt_en.replace(/^\[图:[^\]]*\]\s*/,'');
+}
 function askQ(){
-  var q=quiz.qs[quiz.i];quiz.answered=false;
+  var q=quiz.qs[quiz.i];quiz.answered=false;quiz.picking=false;
   el('quizTitle').textContent='WAVE CLEAR!';
   var st='';for(var i=0;i<3;i++)st+='<span class="'+(i<quiz.right?'':'off')+'">★</span>';el('quizStars').innerHTML=st;
-  var prompt=q.type==='picture_word'?q.prompt_en.replace(/^\[图:\s*/,'').replace(/\]$/,''):
-             q.type==='first_sound'?q.prompt_en:
-             q.type==='catchphrase'?('“'+q.prompt_en+'” Who?'):
-             q.type==='sentence_listen'?'Listen!':'Listen and choose';
-  el('quizPrompt').textContent=prompt;
+  // Pre-readers: picture + listening only. Prompt shows a big picture (or a
+  // speaker cue for listen questions); words stay small aids, never required.
+  var promptHtml;
+  if(q.type==='picture_word'||q.type==='first_sound')promptHtml=glyph(q.answer);
+  else if(q.type==='catchphrase')promptHtml='<span>“'+q.prompt_en+'”</span>';
+  else promptHtml=''; // listen questions: speaker only, do not reveal the answer picture
+  el('quizPrompt').innerHTML=promptHtml;
+  el('listenBtn').innerHTML=speakerSvg();
   show('quizNext',false);
   var box=el('quizOpts');box.innerHTML='';
+  var bars=[];
   q.options.forEach(function(opt){
     var b=document.createElement('button');b.type='button';b.className='optBtn';b.setAttribute('data-opt',opt);
-    b.innerHTML=glyph(opt.toLowerCase())+'<span>'+opt+'</span>';
-    b.addEventListener('click',function(){answer(b,opt);});
-    box.appendChild(b);
+    b.innerHTML='<span class="optPic">'+glyph(opt)+'</span><span class="optWord">'+opt+'</span>'+
+      '<span class="optSpk" data-spk="1">'+speakerSvg()+'</span>';
+    b.addEventListener('click',function(ev){
+      if(ev.target&&ev.target.closest&&ev.target.closest('[data-spk]')){
+        ev.stopPropagation();readOne(b,opt);return; // speaker: re-listen only, no judging
+      }
+      pick(b,opt);
+    });
+    box.appendChild(b);bars.push(b);
   });
-  speak(q.type==='picture_word'?q.read_aloud.split('!')[0]+'!':q.prompt_en.replace(/^\[图:[^\]]*\]\s*/,''));
+  // Read the prompt, then every answer in turn, highlighting each bar.
+  var items=[{text:quizPromptText(q),el:null}];
+  q.options.forEach(function(opt,i){items.push({text:opt,el:bars[i]});});
+  speakSeq(items);
+}
+function readOne(btn,opt){
+  if(quiz.answered||quiz.picking)return;
+  speakSeq([{text:opt,el:btn}]);
+}
+function pick(btn,opt){
+  if(quiz.answered||quiz.picking)return;
+  quiz.picking=true;btn.classList.add('picked');
+  // Tap a bar: hear that answer first, then it is judged.
+  speakSeq([{text:opt,el:btn}],function(){answer(btn,opt);});
 }
 function answer(btn,opt){
-  if(quiz.answered)return;quiz.answered=true;
+  if(quiz.answered)return;quiz.answered=true;quiz.picking=false;
   var q=quiz.qs[quiz.i],ok=opt===q.answer;
   var btns=el('quizOpts').children;
   for(var i=0;i<btns.length;i++){if(btns[i].getAttribute('data-opt')===q.answer)btns[i].classList.add('right');}
-  if(ok){quiz.right++;S.quizRight++;sfx('good');}
+  if(ok){quiz.right++;S.quizRight++;}
   else{btn.classList.add('wrong');}
   if(S.words.indexOf(q.answer)<0)S.words.push(q.answer);
-  speak(q.read_aloud);renderCards();
+  renderCards();
   var st='';for(var j=0;j<3;j++)st+='<span class="'+(j<quiz.right?'':'off')+'">★</span>';el('quizStars').innerHTML=st;
   show('quizNext',true);
   el('quizNext').textContent=quiz.i<2?'Next':'SHOP';
+  // Correct-answer read-aloud first; the short jingle only after it finishes.
+  var rightBtn=null;
+  for(var k=0;k<btns.length;k++)if(btns[k].getAttribute('data-opt')===q.answer)rightBtn=btns[k];
+  speakSeq([{text:q.read_aloud,el:rightBtn}],function(){if(ok)sfx('good');});
 }
 el('quizNext').addEventListener('click',function(){
+  stopRead();
   if(quiz.i<2){quiz.i++;askQ();}
   else{S.pendingComp=[];for(var i=0;i<quiz.right;i++)S.pendingComp.push(i);show('quiz',false);startShop();}
 });
-el('listenBtn').addEventListener('click',function(){var q=quiz.qs[quiz.i];speak(q.prompt_en.replace(/^\[图:[^\]]*\]\s*/,''));});
+el('listenBtn').addEventListener('click',function(){
+  if(quiz.answered||quiz.picking)return;
+  var q=quiz.qs[quiz.i],bars=el('quizOpts').children;
+  var items=[{text:quizPromptText(q),el:null}];
+  q.options.forEach(function(opt,i){items.push({text:opt,el:bars[i]});});
+  speakSeq(items);
+});
 
 // ---------- shop ----------
 var SHOP=[
@@ -711,6 +828,7 @@ window.__PS={state:function(){return{mode:S.mode,wave:S.wave,hearts:S.hearts,coi
  killBoss:function(){if(S.boss)damageBoss(9999);},
  teleport:function(x,y){S.p.x=x;S.p.y=y;S.cam.x=Math.max(0,Math.min(WORLD_W-W,x-W/2));S.cam.y=Math.max(0,Math.min(WORLD_H-H,y-H/2));},
  quizAnswer:function(){return quiz.qs[quiz.i]?quiz.qs[quiz.i].answer:null;},
+ quizInfo:function(){return{answered:quiz.answered,right:quiz.right,readLog:readLog.slice(),bgmMode:bgmMode};},
  sizes:function(){return{player:162,comp:S.companions.map(function(c){return{x:Math.round(c.x),y:Math.round(c.y),h:c.h,target:!!c.target};}),enemies:S.enemies.map(function(e){return e.h;})};},
  audio:function(){return{bgmMode:bgmMode,bgmPlaying:!!(bgmAudio&&!bgmAudio.paused),bgmSrc:bgmAudio?bgmAudio.src.split('/').pop().slice(0,40):null,voicePlaying:!!voiceAudio,voiceQueue:voiceQueue.length,muted:muted};}};
 })();
