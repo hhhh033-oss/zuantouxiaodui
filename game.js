@@ -41,7 +41,7 @@ fit();
 function clampGround(o){var cx=WORLD_W/2,cy=WORLD_H/2,rx=1180,ry=780;
   var dx=(o.x-cx)/rx,dy=(o.y-cy)/ry,d=dx*dx+dy*dy;
   if(d>1){var k=1/Math.sqrt(d);o.x=cx+(o.x-cx)*k;o.y=cy+(o.y-cy)*k;}}
-var IMG={};['king.webp','bosses.webp','mobs.webp','bg.jpg','scene-carrot-castle.jpg','scene-lovely-woods.jpg','scene-creepy-caves.jpg','scene-super-cup-race.jpg','scene-boom-boom-factory.jpg','scene-mount-moon.jpg','scene-business-corp.jpg','cover.jpg','icons.webp','sunny.webp','heroes-a.webp','heroes-b.webp','heads.webp','skill-icons.webp','equipment.webp','ui-icons.webp'].forEach(function(n){var i=new Image();i.src=A(n);IMG[n]=i;});
+var IMG={};['king-forms.webp','bosses.webp','mobs.webp','bg.jpg','scene-carrot-castle.jpg','scene-lovely-woods.jpg','scene-creepy-caves.jpg','scene-super-cup-race.jpg','scene-boom-boom-factory.jpg','scene-mount-moon.jpg','scene-business-corp.jpg','cover.jpg','icons.webp','sunny.webp','heroes-a.webp','heroes-b.webp','heads.webp','skill-icons.webp','equipment.webp','ui-icons.webp'].forEach(function(n){var i=new Image();i.src=A(n);IMG[n]=i;});
 document.documentElement.style.setProperty('--cover','url('+A('cover.jpg')+')');
 document.documentElement.style.setProperty('--cover-portrait','url('+A('cover-portrait.jpg')+')');
 document.documentElement.style.setProperty('--icons','url('+A('icons.webp')+')');
@@ -55,7 +55,7 @@ document.getElementById('quizSunny').src=A('sunny.webp');
 // ---------- audio ----------
 var AC=null,muted=false,bgmMode='',bgmTimer=null,bgmStep=0,bgmAudio=null,bgmFade=null,voiceAudio=null,voiceQueue=[],lastHurtVoice=0;
 var BGM_VOL=0.38,sfxBus=null,sfxDuck=1,lastSfx={},coinStep=0,lastCoinT=0;
-function bgmVol(){return bgmMode==='calm'?0.20:BGM_VOL;}
+function bgmVol(){return bgmMode==='calm'?0.20:bgmMode==='king3'?0.42:BGM_VOL;}
 function audioInit(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();var comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=24;comp.ratio.value=8;comp.attack.value=.004;comp.release.value=.18;comp.connect(AC.destination);sfxBus=AC.createGain();sfxBus.gain.value=.9;var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;sfxBus.connect(lp);lp.connect(comp);}catch(e){}}
   if(AC){if(AC.state==='suspended'){var rp=AC.resume();if(rp&&rp.catch)rp.catch(function(){});}
     // Silent buffer inside the tap gesture: unlocks WebAudio on iOS Safari.
@@ -75,8 +75,15 @@ function sfx(n){
   else if(n==='select')beep(740,.09,'square',.045,990);
   else if(n==='start'){[523,659,784,1046].forEach(function(f,i){setTimeout(function(){beep(f,.14,'square',.05);},i*85);});}
 }
-// Original 8-bit BGM loops (bgm-battle/calm/boss/win.mp3), crossfade between modes.
-var BGM_NOTES={battle:[262,330,392,523,392,330],calm:[330,392,494,392],boss:[196,233,262,233,185,233],win:[523,659,784,1046]};
+// Original 8-bit BGM loops (tools/compose_bgm2.py, all composed in-house):
+// calm select/shop, field grass/castle/woods/business, mystic cave/moon,
+// fast race/factory, boss mid-bosses, king1/2/3 final phases, win.
+// Quiz stays silent (read-aloud only); voice lines duck BGM to 35%.
+var BGM_NOTES={calm:[330,392,494,392],field:[262,330,392,523,392,330],mystic:[440,392,330,294],
+ fast:[294,370,440,587],boss:[196,233,262,233,185,233],king1:[196,233,294,233],
+ king2:[196,220,262,311],king3:[185,220,262,349,311],win:[523,659,784,1046]};
+function sceneBgm(scene){return (scene==='creepy-caves'||scene==='mount-moon')?'mystic':
+  (scene==='super-cup-race'||scene==='boom-boom-factory')?'fast':'field';}
 function fadeAudio(a,from,to,ms,done){
   if(!a){if(done)done();return;}
   var t0=performance.now();
@@ -101,7 +108,7 @@ function bgm(mode){
 }
 function synthBgm(mode){ // fallback only if BGM file fails to load
   if(bgmTimer)clearInterval(bgmTimer);
-  var notes=BGM_NOTES[mode]||BGM_NOTES.battle;bgmStep=0;
+  var notes=BGM_NOTES[mode]||BGM_NOTES.field;bgmStep=0;
   bgmTimer=setInterval(function(){if(muted||!AC)return;beep(notes[bgmStep%notes.length],.32,'triangle',.035);if(bgmStep%2===0)beep(notes[bgmStep%notes.length]/2,.4,'sine',.04);bgmStep++;},340);
 }
 // TTS warm-up: the first-ever utterance is often swallowed (voices not yet
@@ -240,7 +247,7 @@ function stopVoice(){voiceQueue=[];if(voiceAudio){voiceAudio.pause();voiceAudio=
 var S=null,running=false,lastT=0;
 function newState(){return{mode:'cover',wave:0,hearts:5,maxHearts:5,coins:0,atk:1,speed:330,shield:0,
   p:{x:WORLD_W/2,y:WORLD_H/2,face:1,anim:'idle',frame:0,ft:0,inv:0,atkCd:0,skillCd:0,hurtT:0,skillT:0},
-  cam:{x:WORLD_W/2-W/2,y:WORLD_H/2-H/2},enemies:[],coinsArr:[],shots:[],parts:[],companions:[],pendingComp:[],
+  cam:{x:WORLD_W/2-W/2,y:WORLD_H/2-H/2},enemies:[],coinsArr:[],shots:[],parts:[],companions:[],pendingComp:[],rings:[],
   spawnLeft:0,spawnT:0,kills:0,quizRight:0,words:[],boss:null,time:0,waveTime:0,buffT:0,items:{},skillDmgMul:1,compDmgMul:1,waveShield:0,micT:6,whaleT:5,totalWaves:8,scene:'animal-town',joy:{x:0,y:0,on:false}};}
 S=newState();
 // Enemy roster (atlas rows): 0 pink robot fast/weak, 1 purple robot
@@ -449,9 +456,9 @@ function startWave(n,compIdx){
   if(S.waveShield)S.shield=Math.max(S.shield,S.waveShield); // Ultra Glass Shield
   document.querySelectorAll('.sceneBg').forEach(function(d){d.style.backgroundImage='url('+A(SCENES[wv.scene].img)+')';});
   S.companions=compIdx.map(function(ci,i){var c=HEROES[ci];return{ci:ci,x:S.p.x+(i-(compIdx.length-1)/2)*190,y:S.p.y+78,target:null,face:1,frame:0,ft:0,cd:0,h:Math.round(c.h*.88)};});
-  if(wv.boss){spawnBoss(wv.boss);bgm('boss');playVoice(S.boss.voice,true);
+  if(wv.boss){spawnBoss(wv.boss);bgm(wv.final?'king1':'boss');playVoice(S.boss.voice,true);
     subtitle((wv.final?'FINAL BOSS: ':'BOSS: ')+S.boss.name+'!');}
-  else{bgm('battle');subtitle('Wave '+n+' - '+SCENES[wv.scene].name+'!');}
+  else{bgm(sceneBgm(wv.scene));subtitle('Wave '+n+' - '+SCENES[wv.scene].name+'!');}
   hud();
 }
 function spawnPos(){var a=Math.random()*Math.PI*2,d=760+Math.random()*220;
@@ -470,11 +477,16 @@ var BOSSES={
  rabbit:{name:'SUPER RABBIT BOSS',row:1,voice:'bossRabbit',h:320,hp:55,summon:0},
  queen:{name:'QUEEN SPOOKY',row:2,voice:'bossQueen',h:330,hp:70,summon:3,shoot:1},
  miss:{name:'MISS BUSINESS',row:3,voice:'bossMiss',h:310,hp:80,summon:19,shoot:1},
- king:{name:'KING VIKING',row:-1,voice:'king',h:348,hp:110,summon:0,final:true}};
+ king:{name:'KING VIKING',row:-1,voice:'king',h:288,hp:110,summon:0,final:true}};
+// Final King Viking 3 forms (Stanley 2026-12-30): body -> mech -> giant mech.
+var KING_FORMS=[{name:'KING VIKING',h:288,spd:96,voice:'king',line:'Robots, attack!'},
+ {name:'KING VIKING MECH',h:348,spd:74,voice:'kingSkill',line:'Take that, smelly rabbit boy!'},
+ {name:'SUPER MEGA KING VIKING',h:462,spd:54,voice:'king',line:'Robots, attack!'}];
 function spawnBoss(kind){var bk=BOSSES[kind];
   var hp=Math.round(bk.hp*GDIFF[SEL.g].hp*(1+(S.wave-1)*.04));
-  S.boss={kind:kind,x:S.p.x+500,y:S.p.y-120,hp:hp,maxhp:hp,frame:0,ft:0,atkT:2.2,summonT:6,face:-1,hitT:0,phase:0,
-   name:bk.name,row:bk.row,voice:bk.voice,h:bk.h,final:!!bk.final,summon:bk.summon,shoot:bk.shoot||0};}
+  S.boss={kind:kind,x:S.p.x+500,y:S.p.y-120,hp:hp,maxhp:hp,frame:0,ft:0,atkT:2.2,summonT:5,face:-1,hitT:0,phase:0,
+   name:bk.name,row:bk.row,voice:bk.voice,h:bk.h,final:!!bk.final,summon:bk.summon,shoot:bk.shoot||0,
+   stage:0,transformT:0,whirlT:0,chargeT:0};}
 // ---------- quiz ----------
 var quiz={qs:[],i:0,right:0,answered:false,advanceTimer:null,advToken:0};
 function startQuiz(){
@@ -788,14 +800,26 @@ function damageEnemy(en,dmg){
     var drop=en.coin+(itemCount(21)&&Math.random()<.3*itemCount(21)?1:0);
     for(var i=0;i<drop;i++)S.coinsArr.push({x:en.x+(Math.random()-.5)*50,y:en.y+(Math.random()-.5)*30,vx:0,vy:0});}
 }
+function kingTransform(b,toStage){
+  b.stage=toStage;b.transformT=1.6;b.atkT=2.4;b.summonT=3.5;b.whirlT=0;b.chargeT=0;
+  b.name=KING_FORMS[toStage].name;b.h=KING_FORMS[toStage].h;
+  burst(b.x,b.y-b.h*.5,'#ffd23f',46);burst(b.x,b.y-60,'#ff7b1c',30);sfx('boom');
+  bgm('king'+(toStage+1));playVoice(KING_FORMS[toStage].voice,true);
+  subtitle(KING_FORMS[toStage].name+'!');
+  for(var i=0;i<2+toStage;i++)spawnEnemy(i%2,false); // robots rush in on transform
+}
 function damageBoss(dmg){var b=S.boss;if(!b)return;
+  if(b.transformT>0)return; // transforming: invulnerable, let kids watch
   if(itemCount(12))dmg*=1+itemCount(12)*.25; // Wisdom Map
   b.hp-=dmg;b.hitT=.15;sfx('hit');
+  if(b.kind==='king'&&b.hp>0){var frac=b.hp/b.maxhp;
+    var want=frac<=1/3?2:frac<=2/3?1:0;
+    if(want>b.stage)kingTransform(b,want);}
   if(b.hp<=0){burst(b.x,b.y-120,'#ff7b1c',60);sfx('boom');
     var wasFinal=b.final;S.boss=null;
     for(var i=0;i<25;i++)S.coinsArr.push({x:b.x+(Math.random()-.5)*160,y:b.y+(Math.random()-.5)*80,vx:0,vy:0});
     if(wasFinal)setTimeout(function(){endGame(true);},700);
-    else{subtitle(b.name+' DOWN!');bgm('battle');}}}
+    else{subtitle(b.name+' DOWN!');bgm(sceneBgm(S.scene));}}}
 function hurtPlayer(){
   if(S.p.inv>0||S.mode!=='battle')return;
   if(S.shield>0){S.shield--;S.p.inv=1;subtitle('Frog Shield!');return;}
@@ -896,7 +920,7 @@ function update(dt){
       if(Math.hypot(p.x-s.x,(p.y-70)-s.y)<44){hurtPlayer();return false;}
       return s.life>0;}
     if(!s.tx||s.tx.dead)return false;
-    var ty=s.tx===S.boss?s.tx.y-130:s.tx.y-45;
+    var ty=s.tx===S.boss?s.tx.y-s.tx.h*.55:s.tx.y-45;
     var dx=s.tx.x-s.x,dy=ty-s.y,d=Math.hypot(dx,dy);
     if(d<34){if(s.tx===S.boss)damageBoss(s.dmg);
       else{if(s.slow)s.tx.slowT=2;
@@ -965,19 +989,53 @@ function update(dt){
   if(S.boss){var b=S.boss,dx2=p.x-b.x,dy2=p.y-b.y,d2=Math.hypot(dx2,dy2)||1;
     b.face=dx2>=0?1:-1;b.ft+=dt;b.frame=Math.floor(b.ft*8)%8;b.hitT=Math.max(0,b.hitT-dt);
     b.phase=b.hp<b.maxhp*.5?1:0;
-    var bsp=(b.phase?84:62)*GDIFF[SEL.g].spd;
-    if(d2>210){b.x+=dx2/d2*bsp*dt;b.y+=dy2/d2*bsp*dt;}
-    b.atkT-=dt;
-    if(b.atkT<=0){b.atkT=(b.phase?2.1:3)*GDIFF[SEL.g].atk;sfx('boom');burst(b.x+b.face*170,b.y-40,'#ff7b1c',18);
-      if(Math.hypot(p.x-(b.x+b.face*170),p.y-b.y)<190)hurtPlayer();
-      if(b.shoot&&d2<760){var ax2=(p.x-b.x)/d2,ay2=((p.y-70)-(b.y-140))/d2;
-        S.shots.push({hostile:true,x:b.x,y:b.y-140,vx:ax2*300*GDIFF[SEL.g].spd,vy:ay2*300*GDIFF[SEL.g].spd,life:3,color:'#c77dff'});}
-      if((b.kind==='pirate'||b.kind==='rabbit')&&d2>260&&d2<700){b.x+=dx2/d2*230;b.y+=dy2/d2*230;clampGround(b);}}
-    b.summonT-=dt; // boss calls its scene mob, capped
-    if(b.summonT<=0){b.summonT=b.phase?7:10;
-      if(S.enemies.length<3+SEL.g*2)spawnEnemy(b.summon,false);}
-    if(d2<150)hurtPlayer();
+    if(b.transformT>0){ // transform animation: shake, glow bursts, no attacks
+      b.transformT-=dt;
+      if(Math.random()<.5)burst(b.x+(Math.random()-.5)*220,b.y-Math.random()*b.h,'#ffd23f',3);
+    }else if(b.kind==='king'){
+      var kf=KING_FORMS[b.stage],bsp=kf.spd*GDIFF[SEL.g].spd;
+      b.whirlT=Math.max(0,b.whirlT-dt);
+      if(b.chargeT>0){b.chargeT-=dt;b.x+=b.face*430*dt;clampGround(b);
+        if(d2<170)hurtPlayer();}
+      else if(d2>(b.stage===2?250:185)){b.x+=dx2/d2*bsp*dt;b.y+=dy2/d2*bsp*dt;}
+      b.atkT-=dt;
+      if(b.atkT<=0){
+        if(b.stage===0){ // body: axe whirlwind spin
+          b.atkT=3.4*GDIFF[SEL.g].atk;b.whirlT=.95;sfx('skill');
+          burst(b.x,b.y-90,'#ffb020',22);
+          if(d2<255)hurtPlayer();
+        }else if(b.stage===1){ // mech: heavy fist, sometimes charge
+          b.atkT=2.7*GDIFF[SEL.g].atk;sfx('boom');burst(b.x+b.face*180,b.y-50,'#ff7b1c',20);
+          if(Math.hypot(p.x-(b.x+b.face*180),p.y-b.y)<205)hurtPlayer();
+          if(d2>330&&d2<820)b.chargeT=.62;
+        }else{ // giant: ground slam shockwave ring
+          b.atkT=3.6*GDIFF[SEL.g].atk;sfx('boom');
+          burst(b.x,b.y-30,'#c77dff',34);
+          S.rings.push({x:b.x,y:b.y,r:60,max:560,hit:false});
+        }}
+      b.summonT-=dt; // king calls robots in every form
+      if(b.summonT<=0){b.summonT=b.stage===2?6.5:8;
+        if(S.enemies.length<3+SEL.g*2+b.stage)spawnEnemy(Math.random()<.5?0:1,false);}
+      if(d2<(b.stage===2?185:125))hurtPlayer();
+    }else{
+      var bsp2=(b.phase?84:62)*GDIFF[SEL.g].spd;
+      if(d2>210){b.x+=dx2/d2*bsp2*dt;b.y+=dy2/d2*bsp2*dt;}
+      b.atkT-=dt;
+      if(b.atkT<=0){b.atkT=(b.phase?2.1:3)*GDIFF[SEL.g].atk;sfx('boom');burst(b.x+b.face*170,b.y-40,'#ff7b1c',18);
+        if(Math.hypot(p.x-(b.x+b.face*170),p.y-b.y)<190)hurtPlayer();
+        if(b.shoot&&d2<760){var ax2=(p.x-b.x)/d2,ay2=((p.y-70)-(b.y-140))/d2;
+          S.shots.push({hostile:true,x:b.x,y:b.y-140,vx:ax2*300*GDIFF[SEL.g].spd,vy:ay2*300*GDIFF[SEL.g].spd,life:3,color:'#c77dff'});}
+        if((b.kind==='pirate'||b.kind==='rabbit')&&d2>260&&d2<700){b.x+=dx2/d2*230;b.y+=dy2/d2*230;clampGround(b);}}
+      b.summonT-=dt; // boss calls its scene mob, capped
+      if(b.summonT<=0){b.summonT=b.phase?7:10;
+        if(S.enemies.length<3+SEL.g*2)spawnEnemy(b.summon,false);}
+      if(d2<150)hurtPlayer();
+    }
   }
+  // giant slam shockwaves: expanding ring, jump distance = safety
+  S.rings=S.rings.filter(function(rg){rg.r+=430*dt;
+    if(!rg.hit&&Math.abs(Math.hypot(p.x-rg.x,p.y-rg.y)-rg.r)<46){rg.hit=true;hurtPlayer();}
+    return rg.r<rg.max;});
   // coins
   S.coinsArr=S.coinsArr.filter(function(c){
     var dx=p.x-c.x,dy=(p.y-40)-c.y,d=Math.hypot(dx,dy);
@@ -1029,13 +1087,26 @@ function draw(){
   S.companions.forEach(function(c){ents.push({y:c.y,f:function(){var sx=c.x-cam.x,sy=c.y-cam.y;
     shadow(sx,sy,c.h*.32);drawSheet(heroImg(c.ci),96,120,c.frame,(c.ci%6)*6+1,sx,sy,c.h,c.face);}});});
   if(S.boss){var b=S.boss;ents.push({y:b.y,f:function(){var sx=b.x-cam.x,sy=b.y-cam.y;
-    shadow(sx,sy,120);if(b.hitT>0)ctx.globalAlpha=.6;
-    if(b.row<0)drawSheet(IMG['king.webp'],300,250,b.frame%8,0,sx,sy,b.h,b.face);
+    shadow(sx,sy,b.kind==='king'?60+b.stage*42:120);if(b.hitT>0)ctx.globalAlpha=.6;
+    var dh=b.h;
+    if(b.transformT>0){var tk=1-b.transformT/1.6;dh=b.h*(0.72+0.28*tk)+Math.sin(tk*18)*10;
+      sx+=(Math.random()-.5)*10;}
+    if(b.row<0)drawSheet(IMG['king-forms.webp'],300,300,b.frame%8,b.stage,sx,sy,dh,b.face);
     else drawSheet(IMG['bosses.webp'],320,320,Math.floor(b.ft*2)%2,b.row,sx,sy,b.h,b.face);
     ctx.globalAlpha=1;
-    var by=Math.max(56,sy-b.h-38);
-    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(sx-150,by,300,20);
-    ctx.fillStyle='#ff3b57';ctx.fillRect(sx-147,by+3,294*Math.max(0,b.hp/b.maxhp),14);
+    if(b.whirlT>0){ctx.strokeStyle='rgba(255,176,32,.9)';ctx.lineWidth=10;
+      ctx.beginPath();ctx.ellipse(sx,sy-90,175,56,0,0,6.29);ctx.stroke();
+      ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=5;
+      ctx.beginPath();ctx.ellipse(sx,sy-90,140,44,S.time*9,0,4.2);ctx.stroke();}
+    var bw=b.kind==='king'?360:300;var by=Math.max(96,sy-dh-38);sx=Math.max(bw/2+8,Math.min(W-bw/2-8,sx));
+    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(sx-bw/2,by,bw,20);
+    ctx.fillStyle=b.kind==='king'&&b.stage===2?'#c77dff':'#ff3b57';
+    ctx.fillRect(sx-bw/2+3,by+3,(bw-6)*Math.max(0,b.hp/b.maxhp),14);
+    if(b.kind==='king'){ctx.fillStyle='#fff'; // third-segment ticks = form thresholds
+      ctx.fillRect(sx-bw/6-2,by,4,20);ctx.fillRect(sx+bw/6-2,by,4,20);
+      for(var pi=0;pi<3;pi++){ctx.beginPath();ctx.arc(sx-30+pi*30,by+34,8,0,6.29);
+        ctx.fillStyle=pi<=b.stage?'#ffd23f':'rgba(255,255,255,.35)';ctx.fill();
+        ctx.strokeStyle='#222';ctx.lineWidth=2;ctx.stroke();}}
     ctx.fillStyle='#fff';ctx.font='900 22px sans-serif';ctx.textAlign='center';ctx.fillText(b.name,sx,by-8);}});}
   ents.push({y:S.p.y,f:function(){var p=S.p,sx=p.x-cam.x,sy=p.y-cam.y;
     ctx.strokeStyle='#ff8c1a';ctx.lineWidth=6;ctx.beginPath();ctx.ellipse(sx,sy,46,13,0,0,6.29);ctx.stroke();
@@ -1047,6 +1118,10 @@ function draw(){
     drawSheet(heroImg(SEL.hero),96,120,p.frame,(SEL.hero%6)*6+rows[p.anim],sx,sy,HEROES[SEL.hero].h,p.face);
     ctx.globalAlpha=1;}});
   ents.sort(function(a,b2){return a.y-b2.y;}).forEach(function(e){e.f();});
+  S.rings.forEach(function(rg){ctx.strokeStyle='rgba(199,125,255,.9)';ctx.lineWidth=14;
+    ctx.beginPath();ctx.ellipse(rg.x-cam.x,rg.y-cam.y,rg.r,rg.r*.42,0,0,6.29);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=5;
+    ctx.beginPath();ctx.ellipse(rg.x-cam.x,rg.y-cam.y,rg.r,rg.r*.42,0,0,6.29);ctx.stroke();});
   S.shots.forEach(function(s){ctx.fillStyle=s.color;ctx.strokeStyle='#222';ctx.lineWidth=3;
     ctx.beginPath();ctx.arc(s.x-cam.x,s.y-cam.y,13,0,6.29);ctx.fill();ctx.stroke();});
   S.parts.forEach(function(pt){ctx.globalAlpha=Math.max(0,pt.t*1.8);ctx.fillStyle=pt.color;
@@ -1067,6 +1142,10 @@ buildSelect();
 window.__PS={state:function(){return{mode:S.mode,wave:S.wave,hearts:S.hearts,coins:S.coins,enemies:S.enemies.length,spawnLeft:S.spawnLeft,companions:S.companions.length,boss:S.boss?S.boss.hp:null,px:Math.round(S.p.x),py:Math.round(S.p.y)};},
  clearWave:function(){S.enemies=[];S.spawnLeft=0;},
  killBoss:function(){if(S.boss)damageBoss(9999);},
+ damageBoss:function(d){damageBoss(d);},
+ bossInfo:function(){return S.boss?{kind:S.boss.kind,name:S.boss.name,stage:S.boss.stage||0,
+   hp:Math.round(S.boss.hp),maxhp:S.boss.maxhp,h:S.boss.h,transformT:S.boss.transformT||0,
+   rings:S.rings.length,bgmMode:bgmMode}:null;},
  teleport:function(x,y){S.p.x=x;S.p.y=y;S.cam.x=Math.max(0,Math.min(WORLD_W-W,x-W/2));S.cam.y=Math.max(0,Math.min(WORLD_H-H,y-H/2));},
  quizAnswer:function(){return quiz.qs[quiz.i]?quiz.qs[quiz.i].answer:null;},
  quizInfo:function(){return{i:quiz.i,answered:quiz.answered,picking:!!quiz.picking,right:quiz.right,readLog:readLog.slice(),bgmMode:bgmMode};},
