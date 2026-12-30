@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>空中鼠标</title>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC",sans-serif;background:#111;color:#fff;height:100dvh;display:flex;flex-direction:column;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+header{padding:14px 16px 8px;display:flex;align-items:center;gap:10px}
+h1{font-size:20px;margin:0;font-weight:600}
+#dot{width:10px;height:10px;border-radius:50%;background:#e5484d;flex:none}
+#dot.on{background:#30a46c}
+#status{font-size:13px;color:#aaa}
+#pairRow{display:flex;gap:8px;padding:6px 16px}
+#code{flex:1;font-size:22px;letter-spacing:6px;text-align:center;padding:10px;border-radius:12px;border:1px solid #333;background:#1c1c1e;color:#fff;text-transform:uppercase}
+button{border:0;border-radius:12px;background:#2c2c2e;color:#fff;font-size:16px;padding:12px 16px}
+button:active{background:#3a3a3c}
+#connectBtn{background:#0a84ff;font-weight:600}
+#pad{flex:1;margin:10px 16px;border-radius:24px;background:radial-gradient(circle at 50% 45%,#2a2a2e,#1a1a1c 70%);border:1px solid #333;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px}
+#pad.holding{border-color:#0a84ff;background:radial-gradient(circle at 50% 45%,#123a5e,#16202c 70%)}
+#pad .big{font-size:24px;font-weight:600}
+#pad .small{font-size:14px;color:#999;line-height:1.6}
+#bar{display:flex;gap:8px;padding:0 16px 10px}
+#bar button{flex:1;padding:14px 0;font-size:15px}
+#sensRow{display:flex;align-items:center;gap:10px;padding:0 16px calc(14px + env(safe-area-inset-bottom));font-size:13px;color:#aaa}
+#sens{flex:1}
+</style>
+</head>
+<body>
+<header><div id="dot"></div><h1>空中鼠标</h1><span id="status">未连接</span></header>
+<div id="pairRow">
+  <input id="code" maxlength="6" placeholder="配对码" autocomplete="off" autocapitalize="characters">
+  <button id="connectBtn">连接电视</button>
+</div>
+<div id="pad">
+  <div class="big">按住这里，倾斜手机</div>
+  <div class="small">按住移动光标 · 松开停住<br>轻点 = 点击 · 按住不放并倾斜 = 拖动<br>双指上下滑 = 滚动</div>
+</div>
+<div id="bar">
+  <button data-act="back">返回</button>
+  <button data-act="home">主页</button>
+  <button data-act="voldown">音量−</button>
+  <button data-act="volup">音量+</button>
+  <button id="calib">校准</button>
+</div>
+<div id="sensRow"><span>灵敏度</span><input id="sens" type="range" min="4" max="40" value="16"><span id="sensVal">16</span></div>
+
+<script>
+const BROKER = 'wss://broker.emqx.io:8084/mqtt';
+let client = null, topic = null, connected = false;
+let holding = false, baseBeta = null, baseGamma = null, lastBeta = 0, lastGamma = 0;
+let downAt = 0, moved = 0, sendTimer = null, pending = null;
+let twoFingerY = null;
+const $ = id => document.getElementById(id);
+const pad = $('pad');
+
+function setStatus(t, on){ $('status').textContent = t; $('dot').className = on ? 'on' : ''; }
+function send(obj){ if(client && connected && topic) client.publish(topic, JSON.stringify(obj), {qos:0}); }
+
+// 配对码从 URL ?c=XXXXXX 预填（扫电视二维码进来）
+const q = new URLSearchParams(location.search).get('c');
+if(q) $('code').value = q.toUpperCase();
+
+async function requestGyro(){
+  if(typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
+    const r = await DeviceOrientationEvent.requestPermission();
+    if(r !== 'granted') throw new Error('陀螺仪权限被拒绝，请在 Safari 设置里允许动作与方向访问');
+  }
+}
+
+$('connectBtn').onclick = async () => {
+  const code = $('code').value.trim().toUpperCase();
+  if(code.length < 4){ alert('先输入电视上显示的配对码'); return; }
+  try{ await requestGyro(); }catch(e){ alert(e.message); return; }
+  if(client) client.end(true);
+  topic = 'stanley-airmouse/' + code + '/ctl';
+  setStatus('连接中…', false);
+  client = mqtt.connect(BROKER, {clientId:'iphone-' + Math.random().toString(16).slice(2,10), clean:true, connectTimeout:8000});
+  client.on('connect', () => { connected = true; setStatus('已连接 ' + code, true); send({t:'hello'}); });
+  client.on('error', () => setStatus('连接失败，检查网络', false));
+  client.on('close', () => { connected = false; setStatus('已断开', false); });
+};
+
+window.addEventListener('deviceorientation', e => {
+  if(e.beta === null) return;
+  lastBeta = e.beta; lastGamma = e.gamma;
+  if(!holding) return;
+  if(baseBeta === null){ baseBeta = e.beta; baseGamma = e.gamma; return; }
+  // 相对倾斜角 -> 光标速度（度/帧换算像素/秒），死区防漂移
+  const sens = +$('sens').value;
+  let dx = (e.gamma - baseGamma), dy = (e.beta - baseBeta);
+  const dead = 1.2;
+  dx = Math.abs(dx) < dead ? 0 : dx - Math.sign(dx)*dead;
+  dy = Math.abs(dy) < dead ? 0 : dy - Math.sign(dy)*dead;
+  const vx = dx * sens * 6, vy = dy * sens * 6; // px/s
+  moved += Math.abs(vx) + Math.abs(vy);
+  pending = {t:'move', vx:Math.round(vx), vy:Math.round(vy)};
+});
+
+sendTimer = setInterval(() => { if(pending){ send(pending); pending = null; } }, 33);
+
+pad.addEventListener('touchstart', e => {
+  e.preventDefault();
+  if(e.touches.length === 2){ twoFingerY = (e.touches[0].clientY + e.touches[1].clientY)/2; return; }
+  holding = true; baseBeta = null; baseGamma = null; moved = 0; downAt = Date.now();
+  pad.classList.add('holding');
+  send({t:'down'});
+}, {passive:false});
+
+pad.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if(e.touches.length === 2 && twoFingerY !== null){
+    const y = (e.touches[0].clientY + e.touches[1].clientY)/2;
+    const d = y - twoFingerY;
+    if(Math.abs(d) > 24){ send({t:'scroll', d: d > 0 ? 1 : -1}); twoFingerY = y; }
+  }
+}, {passive:false});
+
+function endTouch(e){
+  e.preventDefault();
+  if(!holding) return;
+  holding = false; pad.classList.remove('holding');
+  const dt = Date.now() - downAt;
+  send({t:'up'});
+  if(dt < 250 && moved < 400) send({t:'click'});       // 轻点 = 点击
+  else if(dt >= 250 && moved >= 400) send({t:'dragend'}); // 长按倾斜 = 拖动结束
+  twoFingerY = null;
+}
+pad.addEventListener('touchend', endTouch, {passive:false});
+pad.addEventListener('touchcancel', endTouch, {passive:false});
+
+document.querySelectorAll('#bar button[data-act]').forEach(b => {
+  b.onclick = () => send({t:'act', a:b.dataset.act});
+});
+$('calib').onclick = () => { baseBeta = lastBeta; baseGamma = lastGamma; send({t:'calib'}); };
+$('sens').oninput = () => $('sensVal').textContent = $('sens').value;
+</script>
+</body>
+</html>
