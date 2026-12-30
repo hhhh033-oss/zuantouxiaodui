@@ -286,27 +286,50 @@ var TOWN=[0,0,0,0,1,1,1,18,18,4,4],CASTLE=[6,6,6,6,6,6,0,0,0,14,14],
  WOODS=[2,2,2,2,2,2,15,15,9,9],CAVES=[3,3,3,3,3,3,16,16,17,17],
  RACE=[8,8,8,8,8,8,18,18,15,15],FACTORY=[5,5,5,4,4,4,0,1,9,10],
  MOON=[3,3,3,3,3,3,17,17,14,14],BIZ=[19,19,19,19,19,19,11,11,10,10];
-var PLANS=[
- [WV('animal-town',14,TOWN),WV('carrot-castle',16,CASTLE,{boss:'rabbit'}),
-  WV('lovely-woods',18,WOODS,{elites:[12]}),WV('creepy-caves',20,CAVES,{elites:[20]}),
-  WV('super-cup-race',20,RACE,{boss:'pirate'}),WV('mount-moon',22,MOON,{boss:'queen'}),
-  WV('business-corp',24,BIZ,{boss:'miss'}),
-  WV('boom-boom-factory',26,FACTORY,{boss:'king',final:true})],
- [WV('animal-town',16,TOWN),WV('carrot-castle',18,CASTLE,{boss:'rabbit'}),
-  WV('lovely-woods',20,WOODS,{elites:[12]}),WV('creepy-caves',22,CAVES,{elites:[20]}),
-  WV('boom-boom-factory',24,FACTORY,{elites:[7,21]}),WV('super-cup-race',24,RACE,{boss:'pirate'}),
-  WV('mount-moon',26,MOON,{boss:'queen'}),WV('business-corp',28,BIZ,{boss:'miss'}),
-  WV('boom-boom-factory',32,[5,5,5,4,4,9,10,3,3],{elites:[7,21],plus:1}),
-  WV('mount-moon',28,[3,3,3,0,1,9,5,5],{boss:'king',final:true,plus:1})],
- [WV('animal-town',18,TOWN),WV('carrot-castle',20,CASTLE,{boss:'rabbit'}),
-  WV('lovely-woods',22,WOODS,{elites:[12]}),WV('creepy-caves',24,CAVES,{elites:[20]}),
-  WV('super-cup-race',24,RACE,{boss:'pirate'}),WV('boom-boom-factory',26,FACTORY,{elites:[7,21]}),
-  WV('mount-moon',28,MOON,{boss:'queen'}),WV('business-corp',30,BIZ,{boss:'miss'}),
-  WV('carrot-castle',32,[6,6,6,6,13,0,14,14,10],{elites:[13],plus:1}),
-  WV('creepy-caves',34,[3,3,3,16,16,17,17,14],{elites:[20,12],plus:1}),
-  WV('boom-boom-factory',36,[5,5,5,4,4,9,10,3,3],{elites:[7,21],plus:2}),
-  WV('mount-moon',32,[3,3,3,0,1,9,5,5],{boss:'king',final:true,plus:2})]];
-function wavePlan(){return PLANS[SEL.g];}
+// Random route every run (Stanley 2026-12-30): the 8 scenes are shuffled,
+// wave 1 is always a no-boss scene, mid bosses travel with their scene,
+// the final wave is fixed King Viking. Strength (quota/hp/speed) scales
+// with the wave number, not the scene. Normal/Hard extra waves revisit
+// random scenes strengthened (plus), never the same scene twice in a row.
+var SCENE_TYPES={'animal-town':TOWN,'carrot-castle':CASTLE,'lovely-woods':WOODS,
+ 'creepy-caves':CAVES,'super-cup-race':RACE,'boom-boom-factory':FACTORY,
+ 'mount-moon':MOON,'business-corp':BIZ};
+var SCENE_BOSS={'carrot-castle':'rabbit','super-cup-race':'pirate',
+ 'mount-moon':'queen','business-corp':'miss'};
+var NO_BOSS_SCENES=['animal-town','lovely-woods','creepy-caves','boom-boom-factory'];
+var QUOTAS=[[14,16,18,20,20,22,24,26],
+ [16,18,20,22,24,24,26,28,32,28],
+ [18,20,22,24,24,26,28,30,32,34,36,32]];
+function shuffleArr(a){a=a.slice();
+  for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}
+  return a;}
+function buildRoute(g){
+  var total=[8,10,12][g],all=Object.keys(SCENES),seq,tries=0;
+  do{seq=shuffleArr(all);tries++;}
+  while(tries<200&&(SCENE_BOSS[seq[0]]||(total===8&&SCENE_BOSS[seq[7]])));
+  // Extra waves before the final: random revisits, no adjacent repeat.
+  while(seq.length<total-1){
+    var cand=all.filter(function(sc){return sc!==seq[seq.length-1];});
+    seq.push(cand[Math.floor(Math.random()*cand.length)]);}
+  if(total>8){ // final King wave sits in a no-boss scene, not a repeat
+    var fin=NO_BOSS_SCENES.filter(function(sc){return sc!==seq[seq.length-1];});
+    seq.push(fin[Math.floor(Math.random()*fin.length)]);}
+  return seq.map(function(scene,i){
+    var wave=i+1,w=WV(scene,QUOTAS[g][i],SCENE_TYPES[scene]);
+    w.spd=.78+wave*.02; // speed by wave number
+    if(wave>8)w.plus=Math.floor((wave-7)/2); // revisit strengthening
+    if(wave===total){w.boss='king';w.final=true;}
+    else if(SCENE_BOSS[scene])w.boss=SCENE_BOSS[scene];
+    // Elites gated by wave number so an early scene stays gentle.
+    if(scene==='lovely-woods'&&wave>=3)w.elites=[12];
+    else if(scene==='creepy-caves'&&wave>=4)w.elites=[20];
+    else if(scene==='boom-boom-factory'&&wave>=5)w.elites=wave>=9?[7,21]:[7];
+    if(wave>=11)w.elites=(w.elites||[]).concat([13]);
+    return w;});
+}
+var ROUTE=null;
+function wavePlan(){if(!ROUTE||ROUTE.g!==SEL.g)ROUTE={g:SEL.g,plan:buildRoute(SEL.g)};
+  return ROUTE.plan;}
 function curWave(){return wavePlan()[S.wave-1]||wavePlan()[0];}
 var COMP=[{name:'Mega Mole Girl',row:0,h:138,dmg:1,cd:.9,voice:'mega',line:'Dig! Dig! Dig!'},
  {name:'Robo-Rabbit Boy',row:1,h:148,dmg:1,cd:.6,voice:'robo',line:'Boop, boop!'},
@@ -359,7 +382,7 @@ function hud(){var h='';for(var i=0;i<S.maxHearts;i++)h+='<span class="'+(i<S.he
 function startGame(){
   if(SEL.hero<0||SEL.hero>=PLAYABLE)SEL.hero=0; // out-of-range memory fallback
   audioInit();var hero=HEROES[SEL.hero];
-  S=newState();S.mode='battle';S.hero=SEL.hero;S.totalWaves=wavePlan().length;
+  S=newState();S.mode='battle';S.hero=SEL.hero;ROUTE=null;S.totalWaves=wavePlan().length;
   S.hearts=S.maxHearts=hero.hearts;S.speed=hero.spd;S.atk=hero.atk;S.skillCdMax=hero.cd;
   show('cover',false);show('select',false);show('quiz',false);show('shop',false);show('result',false);
   show('hud',true);show('joy',true);show('skillBtn',true);show('muteBtn',true);
