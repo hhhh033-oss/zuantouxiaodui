@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Press Start! 方块兔大冒险</title>
-<link rel="stylesheet" href="./style.css?v=20261230-6560cb73">
+<link rel="stylesheet" href="./style.css?v=20261230-b8e86a96">
 </head>
 <body>
 <div id="wrap">
@@ -18,6 +18,7 @@
   <div id="subtitle" class="hidden"></div>
   <div id="joy" class="hidden"><div id="joyKnob"></div></div>
   <button id="skillBtn" class="hidden" type="button"><span id="skillImg"></span><span id="skillCd"></span></button>
+  <button id="pauseBtn" class="hidden" type="button" aria-label="Pause"><span></span><span></span></button>
 
   <div id="cover" class="panel">
     <button id="startBtn" class="bigBtn" type="button">点击进入游戏</button>
@@ -100,6 +101,15 @@
       <button id="changeHeroBtn" class="bigBtn" type="button">换角色</button>
     </div>
   </div>
+  <div id="pauseMenu" class="hidden">
+    <div id="pauseBox">
+      <div id="pauseTitle">暂停</div>
+      <button id="pauseResume" class="pauseOpt" type="button">继续</button>
+      <button id="pauseRestart" class="pauseOpt" type="button">重来</button>
+      <button id="pauseExit" class="pauseOpt" type="button">退出</button>
+    </div>
+  </div>
+
  </div>
 </div>
 <div id="loading" style="position:absolute;inset:0;z-index:99;background:#7ec850;color:#fff;font:900 34px sans-serif;display:flex;align-items:center;justify-content:center;text-shadow:0 3px 0 rgba(0,0,0,.35)">LOADING...</div>
@@ -110,7 +120,7 @@ var names=["bg.webp", "bgm-boss.mp3", "bgm-calm.mp3", "bgm-fast.mp3", "bgm-field
 var mime={jpg:'image/jpeg',png:'image/png',webp:'image/webp',mp3:'audio/mpeg'};
 // Version query on every file: a phone must never pair new game.js with a
 // stale cached style.css (that mismatch shrank the quiz letter blocks).
-var VER='20261230-6560cb73';
+var VER='20261230-b8e86a96';
 var done=0,failed=[];
 function finish(){done++;if(done<names.length)return;
   if(failed.length){var l=document.getElementById('loading');

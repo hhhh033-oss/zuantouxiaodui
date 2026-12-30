@@ -58,7 +58,7 @@ document.querySelectorAll('.sceneBg').forEach(function(d){d.style.backgroundImag
 document.getElementById('quizSunny').src=A('sunny.webp');
 
 // ---------- audio ----------
-var AC=null,muted=false,bgmMode='',bgmTimer=null,bgmStep=0,bgmAudio=null,bgmFade=null,voiceAudio=null,voiceQueue=[],lastHurtVoice=0;
+var AC=null,muted=false,bgmMode='',bgmTimer=null,bgmStep=0,bgmAudio=null,bgmFade=null,voiceAudio=null,voiceQueue=[],voiceTimer=null,lastHurtVoice=0;
 var BGM_VOL=0.38,sfxBus=null,sfxDuck=1,lastSfx={},coinStep=0,lastCoinT=0;
 function bgmVol(){return bgmMode==='calm'?0.20:bgmMode==='king3'?0.42:BGM_VOL;}
 function audioInit(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();var comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=24;comp.ratio.value=8;comp.attack.value=.004;comp.release.value=.18;comp.connect(AC.destination);sfxBus=AC.createGain();sfxBus.gain.value=.9;var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;sfxBus.connect(lp);lp.connect(comp);}catch(e){}}
@@ -240,13 +240,15 @@ function nextVoice(){
   subtitle(v.text);duckBgm(true);
   var a=new Audio(A(v.file));a.volume=0.95;voiceAudio=a;
   var done=false;
-  function fin(){if(done)return;done=true;if(voiceAudio===a)voiceAudio=null;nextVoice();}
+  function fin(){if(done)return;done=true;if(voiceTimer){clearTimeout(voiceTimer);voiceTimer=null;}
+    if(voiceAudio===a)voiceAudio=null;nextVoice();}
   a.onended=fin;a.onerror=fin;
   var p=a.play();
   if(p&&p.catch)p.catch(fin);
-  setTimeout(fin,6500); // safety: never stall the queue
+  voiceTimer=setTimeout(fin,6500); // safety: never stall the queue
 }
-function stopVoice(){voiceQueue=[];if(voiceAudio){voiceAudio.pause();voiceAudio=null;}duckBgm(false);}
+function stopVoice(){voiceQueue=[];if(voiceTimer){clearTimeout(voiceTimer);voiceTimer=null;}
+  if(voiceAudio){voiceAudio.pause();voiceAudio=null;}duckBgm(false);}
 
 // ---------- state ----------
 var S=null,running=false,lastT=0;
@@ -385,6 +387,7 @@ function hud(){var h='';for(var i=0;i<S.maxHearts;i++)h+='<span class="'+(i<S.he
  el('coinNum').textContent=S.coins;}
 
 function startGame(){
+  paused=false;pauseFrom=null;pendingEnd=null;show('pauseMenu',false);
   if(SEL.hero<0||SEL.hero>=PLAYABLE)SEL.hero=0; // out-of-range memory fallback
   audioInit();var hero=HEROES[SEL.hero];
   S=newState();S.mode='battle';S.hero=SEL.hero;ROUTE=null;S.totalWaves=wavePlan().length;
@@ -449,6 +452,7 @@ function renderSelect(){
   for(var r=0;r<rows.length;r++)rows[r].classList.toggle('kbZone',kb.zone===r+1);
 }
 function openSelect(){
+  paused=false;pauseFrom=null;pendingEnd=null;show('pauseMenu',false);
   kb.zone=0;kbBlur();
   audioInit();S.mode='select';
   bgm('calm');sfx('select'); // select screen has sound: calm BGM + tick
@@ -798,6 +802,7 @@ el('shopGo').addEventListener('click',function(){
 
 // ---------- result ----------
 function endGame(win){
+  if(paused){pendingEnd=win;return;} // final-kill timer fired mid-pause
   S.mode='result';kb.result=0;kbResultRender();kbBlur();bgm(win?'win':'calm');show('joy',false);show('skillBtn',false);show('result',true);
   el('resultTitle').textContent=win?'YOU WIN!':'GOOD TRY!';
   el('resultStats').innerHTML='Waves: '+S.wave+' / '+S.totalWaves+'<br>Right answers: '+S.quizRight+'<br>Coins: '+S.coins;
@@ -820,12 +825,101 @@ muteBtn.addEventListener('click',function(e){e.stopPropagation();muted=!muted;mu
   else{audioInit();var cur=bgmMode||(S.mode==='select'?'calm':'');bgmMode='';bgm(cur);}});
 
 
+// ---------- pause (Stanley 2026-12-30) ----------
+// Top-right button in battle/quiz/shop; Esc or P too. Menu: 继续 resume,
+// 重来 back to hero select (re-pick hero + difficulty), 退出 back to cover
+// (the Xiaohongshu container cannot quit the app, cover is the exit).
+// While paused the loop freezes (enemies/timers/skill cooldown), BGM and
+// voice clips pause in place, quiz read-aloud stops and the current
+// question is re-read on resume.
+var paused=false,pauseFrom=null,pendingEnd=null;
+function pauseBgm(){
+  if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}
+  if(bgmAudio)bgmAudio.pause();
+}
+function resumeBgm(){
+  if(!bgmMode||muted)return;
+  if(bgmAudio){var p=bgmAudio.play();
+    if(p&&p.catch)p.catch(function(){});
+    fadeAudio(bgmAudio,bgmAudio.volume,voiceAudio?bgmVol()*0.35:bgmVol(),350);}
+  else{var m=bgmMode;bgmMode='';bgm(m);} // synth fallback / not yet loaded
+}
+function kbPauseRender(){
+  var ids=['pauseResume','pauseRestart','pauseExit'];
+  for(var i=0;i<3;i++)el(ids[i]).classList.toggle('kbFocus',i===kb.pause);
+}
+function openPause(){
+  if(paused||(S.mode!=='battle'&&S.mode!=='quiz'&&S.mode!=='shop'))return;
+  paused=true;pauseFrom=S.mode;kb.pause=0;kbPauseRender();kbBlur();
+  keys={};keyOrder=[];S.joy.on=false;S.joy.x=0;S.joy.y=0;
+  knob.style.transform='translate(-50%,-50%)';
+  pauseBgm();
+  if(voiceAudio){voiceAudio.pause();
+    if(voiceTimer){clearTimeout(voiceTimer);voiceTimer=null;}}
+  if(S.mode==='quiz'){
+    stopRead();
+    if(quiz.advanceTimer){clearTimeout(quiz.advanceTimer);quiz.advanceTimer=null;}
+    quiz.advToken++; // any in-flight feedback advance is void; resume replays it
+  }else{
+    try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}
+  }
+  show('pauseMenu',true);sfx('select');
+}
+function closePause(){
+  paused=false;pauseFrom=null;show('pauseMenu',false);
+}
+function resumeGame(){
+  if(!paused)return;
+  var from=pauseFrom;closePause();sfx('select');
+  resumeBgm();
+  if(voiceAudio){var p=voiceAudio.play();if(p&&p.catch)p.catch(function(){});
+    var a=voiceAudio;
+    voiceTimer=setTimeout(function(){if(voiceAudio===a){voiceAudio=null;nextVoice();}},6500);}
+  if(from==='quiz'){
+    if(!quiz.answered)replayQuiz(); // re-read the current question in full
+    else{ // was in answer feedback: replay it, then advance as usual
+      var q=quiz.qs[quiz.i],btns=el('quizOpts').children,rightBtn=null;
+      for(var k=0;k<btns.length;k++)if(btns[k].getAttribute('data-opt')===q.answer)rightBtn=btns[k];
+      var myToken=++quiz.advToken,advanced=false;
+      function go(){if(advanced||myToken!==quiz.advToken||paused)return;advanced=true;
+        if(quiz.advanceTimer){clearTimeout(quiz.advanceTimer);quiz.advanceTimer=null;}
+        advanceQuiz();}
+      quiz.advanceTimer=setTimeout(go,4200);
+      speakSeq([{text:q.read_aloud,el:rightBtn}],function(){
+        if(myToken!==quiz.advToken||paused)return;
+        if(quiz.advanceTimer)clearTimeout(quiz.advanceTimer);
+        quiz.advanceTimer=setTimeout(go,600);});
+    }
+  }
+  if(pendingEnd!==null){var w=pendingEnd;pendingEnd=null;endGame(w);}
+}
+function leaveRun(){ // shared teardown for 重来 / 退出
+  closePause();pendingEnd=null;
+  stopRead();
+  if(quiz.advanceTimer){clearTimeout(quiz.advanceTimer);quiz.advanceTimer=null;}
+  quiz.advToken++;
+  stopVoice();
+  try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}
+  keys={};keyOrder=[];
+}
+function restartToSelect(){leaveRun();openSelect();} // 重来: re-pick hero/difficulty
+function exitToCover(){
+  leaveRun();bgm('');S.mode='cover';
+  show('select',false);show('quiz',false);show('shop',false);show('result',false);
+  show('hud',false);show('joy',false);show('skillBtn',false);show('muteBtn',false);
+  show('subtitle',false);show('cover',true);
+}
+el('pauseBtn').addEventListener('click',function(e){e.stopPropagation();audioInit();openPause();});
+el('pauseResume').addEventListener('click',function(){audioInit();resumeGame();});
+el('pauseRestart').addEventListener('click',function(){audioInit();sfx('select');restartToSelect();});
+el('pauseExit').addEventListener('click',function(){audioInit();sfx('select');exitToCover();});
+
 // ---------- keyboard menu navigation (Stanley: arrows + space) ----------
 // Quiz: up/down (also left/right, Tab, W/S) move the gold frame, space
 // confirms exactly like a tap (hear the answer, then judged). Select:
 // arrows move the P1 cursor, Tab cycles hero/QUESTIONS/GAME zones, space
 // starts. Shop: left/right pick a card or GO, space buys / goes.
-var kb={quiz:0,shop:0,zone:0,result:0};
+var kb={quiz:0,shop:0,zone:0,result:0,pause:0};
 function kbBlur(){try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(e){}}
 function kbQuizRender(){var bs=el('quizOpts').children;
   for(var i=0;i<bs.length;i++)bs[i].classList.toggle('kbFocus',i===kb.quiz);}
@@ -863,8 +957,19 @@ function kbSelectHero(n){
 }
 function menuKey(e,k){
   var mode=S.mode;
-  if(mode==='battle')return false;
   var confirm=(k===' '||k==='enter');
+  if(paused){
+    if(k==='escape'||k==='p'){if(!e.repeat)resumeGame();return true;}
+    if(k==='arrowdown'||k==='arrowright'||k==='s'||k==='d'||(k==='tab'&&!e.shiftKey)){
+      kb.pause=(kb.pause+1)%3;kbPauseRender();sfx('select');return true;}
+    if(k==='arrowup'||k==='arrowleft'||k==='w'||k==='a'||(k==='tab'&&e.shiftKey)){
+      kb.pause=(kb.pause+2)%3;kbPauseRender();sfx('select');return true;}
+    if(confirm){if(!e.repeat)[resumeGame,restartToSelect,exitToCover][kb.pause]();return true;}
+    return true; // swallow everything else while paused
+  }
+  if((k==='escape'||k==='p')&&(mode==='battle'||mode==='quiz'||mode==='shop')){
+    if(!e.repeat)openPause();return true;}
+  if(mode==='battle')return false;
   if(mode==='cover'){
     if(confirm){if(!e.repeat){audioInit();openSelect();}return true;}
     return false;
@@ -1669,6 +1774,8 @@ function draw(){
 }
 function loop(t){
   var dt=Math.min(.05,(t-lastT)/1000);lastT=t;
+  if(paused)dt=0; // frozen: enemies, timers and cooldowns all hold
+  show('pauseBtn',!paused&&(S.mode==='battle'||S.mode==='quiz'||S.mode==='shop'));
   // Skill cooldown ticks in every mode so it can never stay locked after
   // quiz/shop; button brightness follows the cooldown state.
   if(S&&S.mode!=='battle'&&S.p.skillCd>0)S.p.skillCd=Math.max(0,S.p.skillCd-dt);
@@ -1700,7 +1807,13 @@ window.__PS={state:function(){return{mode:S.mode,wave:S.wave,hearts:S.hearts,coi
    quiz={qs:[window.QUIZ[idx]],i:0,right:0,answered:false,advanceTimer:null,advToken:quiz.advToken+1,pool:compPool()};
    renderCards();askQ();return window.QUIZ[idx];},
  quizInfo:function(){return{i:quiz.i,answered:quiz.answered,picking:!!quiz.picking,right:quiz.right,readLog:readLog.slice(),bgmMode:bgmMode,kb:kb.quiz};},
- kb:function(){return{quiz:kb.quiz,shop:kb.shop,zone:kb.zone,result:kb.result,hero:SEL.hero,q:SEL.q,g:SEL.g};},
+ kb:function(){return{quiz:kb.quiz,shop:kb.shop,zone:kb.zone,result:kb.result,pause:kb.pause,hero:SEL.hero,q:SEL.q,g:SEL.g};},
+ pauseInfo:function(){return{paused:paused,from:pauseFrom,mode:S.mode,
+   btnVisible:!el('pauseBtn').classList.contains('hidden'),
+   menuVisible:!el('pauseMenu').classList.contains('hidden'),
+   bgmMode:bgmMode,bgmPlaying:!!(bgmAudio&&!bgmAudio.paused),
+   skillCd:S.p.skillCd,time:S.time,waveTime:S.waveTime,
+   enemy0:S.enemies.length?{x:Math.round(S.enemies[0].x),y:Math.round(S.enemies[0].y)}:null};},
  enemyTypes:function(){return S.enemies.map(function(e){return e.type;});},
  spawnType:function(t){spawnEnemy(t,false);},
  heal:function(){S.hearts=S.maxHearts;S.p.inv=2;hud();},
